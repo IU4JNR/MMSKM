@@ -51,6 +51,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -X utf8 -u tests/test_packet.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -X utf8 -u tests/test_qrn.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build app with PyInstaller
         run: pyinstaller --noconfirm --windowed --name SDRConnectMMDecoder --icon assets/icon_sdrc.ico --collect-submodules flexcw SDRConnectMMDecoder.py

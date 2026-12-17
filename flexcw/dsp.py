@@ -112,6 +112,10 @@ class SkimmerEngine:
             self.nf = None
             self.blk = 0
             self.clock = 0.0
+            self.cand_seen = {}     # (tipo, bin) -> [primo istante, ultimo istante, conteggio]: conferma dei segnali
+            self.med_ref = None     # riferimento della potenza mediana per frame (antidisturbo impulsivo)
+            self.n_blank = 0
+            self.n_bad_frames = 0       # frame scartati come disturbo impulsivo (statistica)
 
     def _mask(self, ranges):
         n = self.N
@@ -232,7 +236,52 @@ class SkimmerEngine:
         k = int(0.4 * w)
         return np.partition(win, k, axis=1)[:, k]
 
+    IMPULSE_K = 4.0                 # un frame con la mediana dei bin > 4x il riferimento (6 dB) e' un disturbo a larga banda
+
+    def _blank_impulses(self, P):
+        """Fulmini e disturbi impulsivi alzano tutti i bin insieme: si riconoscono dalla mediana per frame
+        (un segnale stretto, anche fortissimo, non la sposta). I frame disturbati si sostituiscono col rumore stimato.
+        Ritorna (P pulito, True se tutto il blocco e' disturbato)."""
+        med = np.median(P, axis=1)
+        if self.med_ref is None:
+            self.med_ref = float(np.median(med))
+        bad = med > self.IMPULSE_K * self.med_ref
+        self.n_bad_frames += int(bad.sum())
+        if bad.all():
+            self.n_blank += 1
+            if self.n_blank > 12:                        # innalzamento duraturo (non impulsivo): si adegua il riferimento
+                self.med_ref, self.n_blank = float(np.median(med)), 0
+            return P, True
+        self.n_blank = 0
+        self.med_ref = 0.97 * self.med_ref + 0.03 * float(np.median(med[~bad]))
+        if bad.any():
+            P = P.copy()
+            P[bad] = self.nf if self.nf is not None else np.median(P[~bad], axis=0)
+        return P, False
+
+    def _confirm(self, kind, b):
+        """Un nuovo canale nasce solo se il picco e' presente in modo continuo per almeno confirm_s secondi."""
+        t = self.clock
+        key = None
+        for k in self.cand_seen:
+            if k[0] == kind and abs(k[1] - b) <= 2:
+                key = k
+                break
+        if key is None:
+            key = (kind, int(b))
+        e = self.cand_seen.get(key)
+        if e is None or t - e[1] > 0.8:
+            e = [t, t, 1]
+        else:
+            e[1] = t
+            e[2] += 1
+        self.cand_seen[key] = e
+        return t - e[0] >= getattr(self.cfg, "confirm_s", 0.6) and e[2] >= 3
+
     def _update(self, P):
+        P, blanked = self._blank_impulses(P)
+        if blanked:
+            return                                       # blocco travolto da un disturbo: niente rilevamento ne' decodifica
         avgp = P.mean(axis=0)
         self.avg = avgp.copy() if self.avg is None else 0.75 * self.avg + 0.25 * avgp
         self.blk += 1
@@ -258,6 +307,8 @@ class SkimmerEngine:
         cand = np.where((a / nf > thr) & (a >= mx) & self.valid_cw)[0]
         for k in [k for k, v in self.ignored.items() if v < t]:
             del self.ignored[k]
+        for k in [k for k, v in self.cand_seen.items() if t - v[1] > 2.0]:
+            del self.cand_seen[k]
         for cid in self.dead:
             self.channels.pop(cid, None)
         self.dead = set()
@@ -274,7 +325,7 @@ class SkimmerEngine:
                     ch = c
                     break
             if ch is None:
-                if len(self.channels) >= self.cfg.max_channels:
+                if len(self.channels) >= self.cfg.max_channels or not self._confirm("cw", b):
                     continue
                 ch = Channel(int(b), t)
                 ch.dec = KeyDecoder(self.dt)
@@ -435,6 +486,8 @@ class SkimmerEngine:
                 if abs((f2 - f1) * self.df - RTTY_SEP_HZ) > 40.0:
                     pair = None
             if pair is not None:
+                if not self._confirm("rtty", b):
+                    continue
                 ch = Channel(b, t)
                 ch.mode, ch.bin2 = "RTTY", pair
                 ch.afc = 0.5 * (f1 + f2)
@@ -453,6 +506,8 @@ class SkimmerEngine:
                 continue
             if p31 or p63:
                 if self.valid_cw[b] and getattr(self.cfg, "mode_cw", True):
+                    continue
+                if not self._confirm("psk", b):
                     continue
                 bauds = tuple(x for x, on in ((31.25, p31), (62.5, p63)) if on)
                 ch = Channel(b, t)

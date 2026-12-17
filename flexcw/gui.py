@@ -395,23 +395,26 @@ class SpectrumView(ttk.Frame):
         pts[0::2] = np.arange(len(y)) + 0.5
         pts[1::2] = y
         cv.create_line(*pts.tolist(), fill=ACCENT, width=1)
-        # marcatori dei canali
+        # marcatori dei canali decodificati: triangolino bianco vuoto sopra il picco e livello in dBm
+        # (niente strisce sul panadapter)
         chans = sorted(snap["channels"], key=lambda c: c["freq"])
         last_x = -999
+        off = float(getattr(self, "dbm_offset", 0.0))
         for i, c in enumerate(chans):
             if not (lo <= c["freq"] <= hi):
                 continue
             x = self._x(c["freq"])
-            col = GOOD if c["call"] else WARN
-            cv.create_line(x, top - 2, x, bot, fill=col)
-            if x - last_x >= 46:                     # evita testi sovrapposti tra canali vicini
+            xi = int(min(max(x, 0), len(y) - 1))
+            a0, a1 = max(0, xi - 3), min(len(y), xi + 4)
+            k = a0 + int(np.argmin(y[a0:a1]))                 # picco = y minimo (in alto) vicino alla frequenza
+            ypk = float(y[k])
+            ty = max(ypk - 7.0, top + 9.0)                    # punta del triangolo appena sopra il picco
+            cv.create_polygon(x - 5, ty - 9, x + 5, ty - 9, x, ty, outline="#ffffff", fill="", width=1)
+            if x - last_x >= 40:                              # evita testi sovrapposti tra canali vicini
                 last_x = x
-                if c["call"]:
-                    cv.create_text(x + 2, 0, text=c["call"], fill=GOOD, font=FONT_S, anchor="nw")
-                cv.create_text(x + 2, 11, text=f"{c['freq'] / 1000:.2f}", fill=ORANGE, font=FONT_S, anchor="nw")
-                cv.create_text(x + 2, 22, text=c.get("mode", "CW"), fill=GOOD, font=FONT_S, anchor="nw")
+                lvl = float(cols[k]) + off
+                cv.create_text(x, ty - 11, text=f"{lvl:.0f}", fill="#ffffff", font=FONT_S, anchor="s")
             self.wf.delete(f"m{c['id']}")
-            self.wf.create_line(x, 0, x, 8, fill=col, tags=f"m{c['id']}")
         vf = self.vfo_hz
         if vf is not None and lo <= vf <= hi:
             x = self._x(vf)
@@ -630,6 +633,7 @@ class SettingsDialog(tk.Toplevel):
             self._row(f, 3, "Ordine byte dei float IQ", "iq_endian", ["auto", "be", "le"])
         self._row(f, 4, "Soglia di rilevamento (dB)", "detect_db", hint="sul rumore")
         self._row(f, 5, "Porta cluster telnet", "telnet_port", hint="0 = disattivato")
+        self._row(f, 12, "Correzione livello (dB)", "dbm_offset", hint="dBFS del panadapter + correzione = dBm mostrati")
         self._row(f, 6, "Durata massima spot (min, 0 = illimitata)", "spot_max_age",
                   hint="elenco e radio; poi lo spot sparisce")
         self._check(f, 7, "Inverti I/Q (se i segnali sono specchiati)", "invert_iq")
@@ -1856,6 +1860,7 @@ class App(tk.Tk):
                     self.view.vfo_hz = None
                 vsnap, vrows = self.ctl.view_snapshot(snap) if hasattr(self.ctl, "view_snapshot") else (snap, None)
                 rows = eng.drain_rows()
+                self.view.dbm_offset = float(getattr(self.cfg, "dbm_offset", 0.0))
                 self.view.update(vsnap, rows if vrows is None else vrows)
                 self._fill_channels(snap)
                 self.range_lbl.configure(

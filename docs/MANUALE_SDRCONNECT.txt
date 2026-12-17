@@ -32,6 +32,12 @@ automatico, bandplan, DXCC, master): cambiano solo la sorgente e i comandi.
   della WebSocket API di SDRconnect; non ancora provata con un RSP reale. Segnala nel Log
   (scheda "Log") eventuali messaggi di diagnostica.
 
+RILEVAMENTO DEI SEGNALI E MARCATORI
+- I canali decodificati sono indicati sul panadapter da un triangolino bianco vuoto sopra il picco, con il livello. Il livello e' in dBFS
+  del panadapter piu' la "Correzione livello (dB)" delle Impostazioni (Generale): impostala per ottenere dBm calibrati.
+- Un picco diventa un canale solo se resta presente per almeno 0,6 s; i disturbi impulsivi a larga banda (fulmini, scariche) vengono
+  esclusi dal rilevamento e dalla decodifica.
+
 BANDE GEN HF E V/U/SHF, CURSORE VFO
 - Sotto i 30 MHz (bande 160-10 m e GEN HF) si decodificano CW, RTTY, PACTOR, AMTOR/SITOR, PSK31 e PSK63: scegliendo una di
   queste bande si abilitano solo quei sei modi (gli altri, compreso Auto, si disattivano). Da 30 MHz in su (V/U/SHF, ACARS, VDL2, RDS) si decodificano solo ACARS, VDL2,

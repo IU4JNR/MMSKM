@@ -27,6 +27,8 @@ class Config:
     detect_db: float = 8.0      # soglia di rilevamento segnale (dB sul rumore)
     max_channels: int = 120
     channel_timeout: float = 8.0
+    confirm_s: float = 0.6      # un picco deve restare presente tanto a lungo prima di diventare un canale decodificato
+    dbm_offset: float = 0.0     # correzione (dB) dal livello in dBFS del panadapter a dBm
     spot_to_radio: bool = True
     spot_lifetime: int = 600
     spot_max_age: int = 30      # durata massima di uno spot in elenco e sulla radio (minuti, 0 = illimitata)
