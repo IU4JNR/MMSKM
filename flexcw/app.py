@@ -273,7 +273,7 @@ class Controller:
         eng.center_pending = center
         eng.set_center(center, cw, dig)
         self.ranges, self.range_note = ranges, note
-        if changed:
+        if changed and not (not cw and not dig and center >= 30e6):      # da 30 MHz in su niente messaggio
             txt = "CW " + describe_ranges(cw)
             if dig:
                 txt += " | RTTY/PSK " + describe_ranges(dig)
