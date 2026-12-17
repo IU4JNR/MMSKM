@@ -102,6 +102,8 @@ class FakeSdrConnect:
                 elif et == "set_property":
                     if p == "device_center_frequency":
                         self.center = int(d["value"])
+                    elif p == "device_vfo_frequency":
+                        self.vfo = int(d["value"])
                     send(json.dumps({"event_type": "property_changed", "property": p,
                                      "device": "primary", "value": d["value"]}))
                 elif et == "iq_stream_enable" and d["value"] == "true" and not streaming.is_set():
