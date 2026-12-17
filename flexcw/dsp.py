@@ -7,6 +7,7 @@ from .morse import KeyDecoder
 from .lexicon import split_word
 from .digital import Ddc, RttyDecoder, PskMulti, FskMulti, plausible
 
+SPUR_S = 3.0              # portante CW sempre accesa per piu' di cosi' = segnale spurio
 AFC_GAIN = 0.6           # guadagno del filtro AFC per ogni stima (100 ms)
 FRAME_RATE = 200.0       # frame/s per l'inviluppo (5 ms)
 BLOCK_FRAMES = 20        # frame per blocco (100 ms)
@@ -54,6 +55,7 @@ class Channel:
         self.pl = 1.0            # frazione (EMA) di caratteri plausibili
         self.nch = 0             # caratteri plausibili decodificati
         self.since = t
+        self.on_since = None     # da quando la portante e' sempre accesa (spur senza manipolazione)
 
     @property
     def mode_label(self):
@@ -305,6 +307,7 @@ class SkimmerEngine:
         thr = 10 ** (self.cfg.detect_db / 10)
         mx = np.maximum.reduce([np.roll(a, k) for k in (-2, -1, 1, 2)])
         cand = np.where((a / nf > thr) & (a >= mx) & self.valid_cw)[0]
+        cand = [b for b in cand if self._narrow(a, int(b))]      # rumori e disturbi a larga banda: non si decodificano
         for k in [k for k, v in self.ignored.items() if v < t]:
             del self.ignored[k]
         for k in [k for k, v in self.cand_seen.items() if t - v[1] > 2.0]:
@@ -346,6 +349,15 @@ class SkimmerEngine:
             if c.word and self.on_word:
                 self._finish_word(c)
 
+    def _narrow(self, a, b):
+        """Un tono CW e' stretto: a 3-4 bin (140-190 Hz) di distanza lo spettro e' molto piu' basso del picco.
+        Rumore, disturbi e fruscio a larga banda sollevano anche i bin vicini e vengono scartati."""
+        N = len(a)
+        if b < 5 or b > N - 6:
+            return True
+        side = max(float(a[b - 4:b - 2].mean()), float(a[b + 3:b + 5].mean()))
+        return a[b] >= 2.0 * side
+
     def _afc_update(self, ch, a):
         """AFC: stima fine della frequenza (interpolazione parabolica) filtrata, cosi' il canale
         segue la deriva senza saltare tra i bin quando il segnale e' a riposo."""
@@ -379,6 +391,15 @@ class SkimmerEngine:
                 continue
             thi = n + 0.5 * (ch.hi - n)
             tlo = n + 0.35 * (ch.hi - n)
+            if float(a.min()) > tlo:                      # tutto il blocco e' "acceso": portante senza manipolazione
+                if ch.on_since is None:
+                    ch.on_since = self.clock
+                elif self.clock - ch.on_since > SPUR_S:     # segnale spurio / battimento: non e' CW
+                    self.ignored[ch.bin] = self.clock + 120.0
+                    self.dead.add(ch.id)
+                    continue
+            else:
+                ch.on_since = None
             txt = ch.dec.feed(a.tolist(), thi, tlo)
             if txt:
                 self._text(ch, txt)
