@@ -33,6 +33,8 @@ automatico, bandplan, DXCC, master): cambiano solo la sorgente e i comandi.
   (scheda "Log") eventuali messaggi di diagnostica.
 
 BANDE GEN HF E V/U/SHF, CURSORE VFO
+- Le bande radioamatoriali si scelgono dalla lista a tendina "Banda". Accanto ci sono i pulsanti GEN HF, V/U/SHF, ACARS, VDL2 e
+  RDS: solo uno alla volta e' verde (quello selezionato). V/U/SHF porta il ricevitore a 144.500 MHz (il modo non viene cambiato).
 - In V/U/SHF (con flusso IQ da 0,6 MHz in su) spettro e waterfall mostrano tutta la larghezza di banda IQ di SDRconnect
   (es. 10 MHz se SDRconnect e' impostato a 10 MS/s), con lo stesso centro. I decoder lavorano su una finestra di ~250 kHz che
   segue il cursore VFO; il resto dello spettro e' attenuato. Fuori da V/U/SHF la vista resta quella stretta attorno al centro.
@@ -43,9 +45,8 @@ BANDE GEN HF E V/U/SHF, CURSORE VFO
 - Sul waterfall e sullo spettro una linea rosa mostra il cursore (VFO) di SDRconnect con la frequenza esatta, es. 14060.000 kHz.
 
 ACARS, VDL MODE 2 E RDS (Wide FM)
-- Accanto a V/U/SHF ci sono i pulsanti ACARS, VDL2 e RDS (verdi se il decoder e' attivo). ACARS porta SDRconnect a 131.725 MHz
+- I pulsanti ACARS, VDL2 e RDS attivano il decoder e portano SDRconnect sul preset (il decoder si disattiva dal menu Modi). ACARS porta SDRconnect a 131.725 MHz
   in AM; VDL2 a 136.975 MHz in AM; RDS a 100 MHz in WFM. Dopo il preset il modo non viene piu' cambiato: puoi spostare la frequenza liberamente.
-  Un secondo clic sullo stesso pulsante disattiva il decoder.
 - Dalla 1.2.1 tutti i modi (CW, RTTY, PSK31/63, AMTOR, PACTOR, ACARS, RDS) sono attivi di default; la prima volta che si
   avvia la nuova versione le impostazioni vecchie vengono portate a "tutti attivi" (poi si possono disattivare dal menu Modi).
 - Si attivano dal menu Modi (o Impostazioni > RTTY / PSK). I risultati sono nella scheda "ACARS / RDS".

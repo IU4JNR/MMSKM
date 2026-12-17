@@ -359,10 +359,10 @@ class SdrConnectController(Controller):
             f = self.last_freq.get(name) or (center / 1000.0 if name in EXTRA_PLAN else min(lo + 10.0, 0.5 * (lo + hi)))
             self.tune(f)
 
-    PRESETS = {"ACARS": (131_725_000, "AM"), "VDL2": (136_975_000, "AM"), "RDS": (100_000_000, "WFM")}
+    PRESETS = {"V/U/SHF": (144_500_000, None), "ACARS": (131_725_000, "AM"), "VDL2": (136_975_000, "AM"), "RDS": (100_000_000, "WFM")}
 
     def preset_wide(self, kind):
-        """Pulsanti ACARS / RDS: V/U/SHF, centro e VFO sulla frequenza tipica e modo di SDRconnect (AM / WFM).
+        """Pulsanti V/U/SHF (144.500 MHz), ACARS, VDL2, RDS: V/U/SHF, centro e VFO sulla frequenza tipica e modo di SDRconnect (AM / WFM).
         Dopo il preset il modo non viene piu' toccato: si puo' cambiare frequenza liberamente."""
         if not self.connected or kind not in self.PRESETS:
             return False
@@ -371,13 +371,14 @@ class SdrConnectController(Controller):
         self.last_freq["V/U/SHF"] = hz / 1000.0
         self._set("device_center_frequency", hz)
         self.props["device_center_frequency"] = str(hz)
-        self._set("demodulator", mode)
-        self.props["demodulator"] = mode
+        if mode:
+            self._set("demodulator", mode)
+            self.props["demodulator"] = mode
         self._set("device_vfo_frequency", hz)
         self.props["device_vfo_frequency"] = str(hz)
         self._pan_logged = float(hz)
         self._sync_center()
-        self.log(f"{kind}: ricevitore a {hz / 1e6:.3f} MHz, modo {mode}")
+        self.log(f"{kind}: ricevitore a {hz / 1e6:.3f} MHz" + (f", modo {mode}" if mode else ""))
         return True
 
     def tune(self, freq_khz):

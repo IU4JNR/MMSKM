@@ -71,16 +71,40 @@ except Exception as e:
     print("screenshot non disponibile:", e)
 app._settings(); app.update(); app._dlg.destroy()
 app._help(); app.update()
-# pulsanti ACARS / RDS accanto a V/U/SHF
+# pulsanti: uno solo verde; V/U/SHF porta a 144.500 MHz; bande radioamatoriali in lista a tendina
 assert set(app.wide_btns) == {"mode_acars", "mode_vdl2", "mode_rds"}
-app.cfg.mode_acars = False
+assert app.band_cb.cget("values") and "20m" in list(app.band_cb.cget("values")) and "GEN HF" not in list(app.band_cb.cget("values"))
+
+
+def greens():
+    app._update_band_buttons()
+    g = [n for n, b in app.band_btns.items() if str(b.cget("style")) == "BandGreen.TButton"]
+    g += [k for k, b in app.wide_btns.items() if str(b.cget("style")) == "BandGreen.TButton"]
+    return g
+
+
+def wait(cond, secs=6):
+    t = time.time()
+    while time.time() - t < secs and not cond():
+        app.update(); time.sleep(0.05)
+
+
 app._wide_mode("ACARS", "mode_acars")
-app.update()
-app._update_band_buttons()
-assert app.cfg.mode_acars and str(app.wide_btns["mode_acars"].cget("style")) == "BandGreen.TButton"
-app._wide_mode("ACARS", "mode_acars")
-app._update_band_buttons()
-assert not app.cfg.mode_acars and str(app.wide_btns["mode_acars"].cget("style")) == "Band.TButton"
+wait(lambda: app.cfg.wide_band == "V/U/SHF" and app.ctl.props.get("demodulator") == "AM")
+assert greens() == ["mode_acars"], greens()
+app._band("V/U/SHF")
+wait(lambda: app.ctl.props.get("device_vfo_frequency") == "144500000")
+assert app.ctl.props.get("device_vfo_frequency") == "144500000" and app.ctl.props.get("device_center_frequency") == "144500000"
+assert greens() == ["V/U/SHF"], greens()
+app._wide_mode("VDL2", "mode_vdl2")
+wait(lambda: app.ctl.props.get("device_vfo_frequency") == "136975000")
+assert greens() == ["mode_vdl2"], greens()
+app.band_var.set("20m")
+app._band("20m")
+wait(lambda: app.cfg.wide_band == "")
+for i in range(20):
+    app.update(); time.sleep(0.05)
+assert greens() == [], greens()
 print("pulsanti ACARS/RDS OK")
 app._toggle(); app.update()
 app.destroy()

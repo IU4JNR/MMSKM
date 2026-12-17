@@ -929,11 +929,21 @@ class App(tk.Tk):
 
         bar = ttk.Frame(self, padding=(10, 6, 10, 2))
         bar.pack(fill="x")
+        from .bands import EXTRA_PLAN
         self.band_btns = {}
+        self._sel = None                 # unico pulsante verde: GEN HF / V/U/SHF / ACARS / VDL2 / RDS
+        ttk.Label(bar, text="Banda").pack(side="left", padx=(0, 4))
+        self.band_var = tk.StringVar(value="")
+        self.band_cb = ttk.Combobox(bar, textvariable=self.band_var, state="readonly", width=6,
+                                    values=[n for n in BAND_ORDER if n not in EXTRA_PLAN])
+        self.band_cb.pack(side="left")
+        self.band_cb.bind("<<ComboboxSelected>>", lambda e: self._band(self.band_var.get()))
         for name in BAND_ORDER:
+            if name not in EXTRA_PLAN:
+                continue
             b = ttk.Button(bar, text=name, style="Band.TButton", width=max(4, len(name) + 1),
                            command=lambda n=name: self._band(n))
-            b.pack(side="left", padx=1)
+            b.pack(side="left", padx=(8 if name == "GEN HF" else 1, 1))
             self.band_btns[name] = b
         self.wide_btns = {}
         for name, key in (("ACARS", "mode_acars"), ("VDL2", "mode_vdl2"), ("RDS", "mode_rds")):
@@ -1376,61 +1386,62 @@ class App(tk.Tk):
             self.ctl.apply_config()
 
     def _band(self, name):
+        """Lista a tendina delle bande radioamatoriali e pulsanti GEN HF / V/U/SHF."""
         from .bands import EXTRA_PLAN
-        if name in EXTRA_PLAN and self.cfg.wide_band == name:        # secondo clic: deseleziona GEN HF / V/U/SHF
+        if name in EXTRA_PLAN and self.cfg.wide_band == name and self._sel == name:    # secondo clic: deseleziona
             self.cfg.wide_band = ""
+            self._sel = None
             self.cfg.save()
             if self.ctl.connected:
                 getattr(self.ctl, "_sync_center", self.ctl.apply_config)()
             self._update_band_buttons()
             self._log(f"{name} disattivato: decodifica solo nel bandplan delle bande radioamatoriali")
             return
+        self._sel = name if name in EXTRA_PLAN else None
         if self.ctl.connected:
-            threading.Thread(target=self.ctl.go_band, args=(name,), daemon=True).start()
+            if name == "V/U/SHF":
+                threading.Thread(target=self.ctl.preset_wide, args=("V/U/SHF",), daemon=True).start()
+            else:
+                threading.Thread(target=self.ctl.go_band, args=(name,), daemon=True).start()
         elif name in EXTRA_PLAN:
             self.cfg.wide_band = name
-            self._update_band_buttons()
+        self._update_band_buttons()
 
     def _wide_mode(self, name, key):
-        """Pulsanti ACARS / RDS: attivano il decoder e portano SDRconnect a 131.725 MHz AM / 100 MHz WFM."""
+        """Pulsanti ACARS / VDL2 / RDS: attivano il decoder e portano SDRconnect sul preset (AM / AM / WFM).
+        I decoder si disattivano dal menu Modi."""
         c = self.cfg
-        # primo clic: attiva e porta il ricevitore sul preset (anche se il modo era gia' attivo di default);
-        # secondo clic sullo stesso pulsante: disattiva il decoder
-        on = not (getattr(c, key) and getattr(self, "_preset_kind", None) == name)
-        self._preset_kind = name if on else None
-        setattr(c, key, on)
-        self.mv[key].set(on)
-        if not on and not (c.mode_cw or c.mode_rtty or c.mode_psk31 or c.mode_psk63 or c.mode_amtor
-                           or c.mode_pactor or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2):
-            c.mode_cw = True
-            self.mv["mode_cw"].set(True)
+        self._sel = name
+        setattr(c, key, True)
+        self.mv[key].set(True)
         c.save()
         self._modes_label()
         if self.ctl.connected:
-            if on:
-                threading.Thread(target=self.ctl.preset_wide, args=(name,), daemon=True).start()
-            else:
-                self.ctl.apply_config()
-        elif on:
+            threading.Thread(target=self.ctl.preset_wide, args=(name,), daemon=True).start()
+        else:
             c.wide_band = "V/U/SHF"
         self._update_band_buttons()
 
     def _update_band_buttons(self):
-        for k, b in getattr(self, "wide_btns", {}).items():
-            b.configure(style="BandGreen.TButton" if getattr(self.cfg, k) else "Band.TButton")
+        from .bands import EXTRA_PLAN, band_of
+        wb = self.cfg.wide_band
+        sel = self._sel
+        if not wb or (sel in ("ACARS", "VDL2", "RDS") and wb != "V/U/SHF") or (sel in EXTRA_PLAN and sel != wb):
+            sel = None
+        if wb and sel is None:
+            sel = wb
+        self._sel = sel
         cur = None
-        if self.ctl.engine:
-            from .bands import band_of
-            from .bands import EXTRA_PLAN
+        if not wb and self.ctl.engine:
             plan = {k: v for k, v in active_plan(self.cfg).items() if k not in EXTRA_PLAN}
-            cur = self.cfg.wide_band or band_of(self.ctl.engine.center / 1000.0, plan)
-        from .bands import EXTRA_PLAN as _X
+            cur = band_of(self.ctl.engine.center / 1000.0, plan)
+        if cur != self.band_var.get() and not (cur is None and self.band_var.get() == ""):
+            self.band_var.set(cur or "")
         for n, b in self.band_btns.items():
-            if n in _X:
-                st = "BandGreen.TButton" if self.cfg.wide_band == n else "Band.TButton"
-            else:
-                st = "BandOn.TButton" if n == cur and not self.cfg.wide_band else "Band.TButton"
-            b.configure(style=st)
+            b.configure(style="BandGreen.TButton" if n == sel else "Band.TButton")
+        names = {"mode_acars": "ACARS", "mode_vdl2": "VDL2", "mode_rds": "RDS"}
+        for k, b in getattr(self, "wide_btns", {}).items():
+            b.configure(style="BandGreen.TButton" if names[k] == sel else "Band.TButton")
         self._cur_band = cur
 
     def _tune(self, khz):
