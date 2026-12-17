@@ -3,6 +3,7 @@
 Protocollo (SDRconnect WebSocket API): messaggi JSON {event_type, property, value, device};
 dati binari: tipo (uint16 little-endian) + IQ int16 little-endian intercalati (tipo 2 = dispositivo primario).
 """
+import collections
 import json
 import threading
 import time
@@ -64,6 +65,13 @@ class SdrConnectController(Controller):
         self.ddc = None                 # IQ a banda piena -> ~250 kHz attorno al VFO (solo flussi larghi)
         self.wspec = None               # spettro a banda piena (V/U/SHF)
         self._ddc_off = 0.0
+        self._q = collections.deque()            # pacchetti IQ in attesa (il thread di lettura non elabora: solo accoda)
+        self._qn = 0
+        self._qlock = threading.Lock()
+        self._evt = threading.Event()
+        self._dropped = 0
+        self._settle_until = 0.0
+        self._remeasured = False
         self.on_wide = None             # callback(dict) per le voci ACARS/RDS (impostata dalla GUI)
 
     @property
@@ -85,6 +93,11 @@ class SdrConnectController(Controller):
         self._stop = False
         self.props, self.pkts, self.engine, self.dec = {}, 0, None, None
         self._m0, self._mn = None, 0
+        with self._qlock:
+            self._q.clear()
+            self._qn = 0
+        self._dropped, self._remeasured, self._settle_until = 0, False, time.time() + 0.3
+        threading.Thread(target=self._work, args=(ws,), daemon=True).start()
         log(f"Connesso a SDRconnect {host}:{port}")
         threading.Thread(target=self._reader, args=(ws,), daemon=True).start()
         for p in ("device_center_frequency", "device_vfo_frequency", "device_sample_rate", "api_version"):
@@ -189,20 +202,58 @@ class SdrConnectController(Controller):
             self._sync_center()
 
     def _on_binary(self, data):
+        """Thread di lettura: solo conteggio e accodamento (la lentezza dell'elaborazione non rallenta SDRconnect)."""
         if len(data) < 6 or data[0] | data[1] << 8 != 2:       # solo IQ del dispositivo primario
             return
         n = (len(data) - 2) // 4
-        raw = np.frombuffer(data, "<i2", count=2 * n, offset=2).astype(np.float32) * (1.0 / 32768.0)
-        iq = (raw[0::2] + 1j * raw[1::2]).astype(np.complex64)
         self.pkts += 1
         now = time.time()
         if self.engine is None:
+            if now < self._settle_until:                        # dopo un cambio di frequenza: scarta i pacchetti vecchi
+                return
             if self._m0 is None:
                 self._m0, self._mn = now, 0
             self._mn += n
             if now - self._m0 >= self.wait_s:
                 self._start_engine(self._mn / (now - self._m0))
             return
+        with self._qlock:
+            self._q.append((n, data))
+            self._qn += n
+            lim = max(self.rate_in * 0.6, 60000.0)               # al massimo ~0.6 s di arretrato: il resto si scarta
+            while self._qn > lim and len(self._q) > 1:
+                m, _ = self._q.popleft()
+                self._qn -= m
+                self._dropped += m
+        self._evt.set()
+
+    def _work(self, ws):
+        last = 0.0
+        while self.ws is ws and not self._stop:
+            if not self._evt.wait(0.3):
+                continue
+            self._evt.clear()
+            while not self._stop:
+                with self._qlock:
+                    if not self._q:
+                        break
+                    n, data = self._q.popleft()
+                    self._qn -= n
+                try:
+                    self._process(n, data)
+                except Exception as e:
+                    self.log(f"Elaborazione IQ: {type(e).__name__}: {e}")
+            now = time.time()
+            if self._dropped and now - last > 5.0:
+                last = now
+                self.log(f"IQ: elaborazione in ritardo, scartati {self._dropped / 1e6:.2f} milioni di campioni "
+                         f"(riduci la banda IQ in SDRconnect se succede spesso)")
+                self._dropped = 0
+
+    def _process(self, n, data):
+        x = np.frombuffer(data, "<i2", count=2 * n, offset=2).astype(np.float32)
+        x *= 1.0 / 32768.0
+        iq = x.view(np.complex64)
         ddc, dec, ws = self.ddc, self.dec, self.wspec          # copie locali: disconnect/restart possono azzerarli
         if ddc is not None:
             if ws is not None and self.cfg.wide_band == "V/U/SHF":
@@ -227,10 +278,16 @@ class SdrConnectController(Controller):
             pass
         if nominal > 0 and abs(measured - nominal) < 0.08 * nominal:
             rate = nominal
+        elif nominal > 0 and not self._remeasured:               # misura dubbia (es. pacchetti vecchi): riprova una volta
+            self._remeasured = True
+            self._m0, self._mn = None, 0
+            self._settle_until = time.time() + 0.5
+            return
         else:
             rate = round(measured / 1000.0) * 1000.0
             self.log(f"Frequenza IQ misurata {measured / 1e3:.1f} kHz (SDRconnect dichiara {nominal / 1e3:.1f} kHz)")
         self.rate_in = rate
+        self._remeasured = False
         self.ddc = self.wspec = None
         if rate >= WIDE_MIN_RATE:
             d = choose_decimation(rate)
@@ -311,6 +368,11 @@ class SdrConnectController(Controller):
             self.wide = None
         eng, self.engine = self.engine, None
         self.ddc = self.wspec = None
+        with self._qlock:
+            self._q.clear()
+            self._qn = 0
+        self._remeasured = False
+        self._settle_until = time.time() + 0.8
         if eng:
             eng.stop()
         self._m0, self._mn = None, 0

@@ -135,7 +135,35 @@ def test_preset_buttons():
     assert cfg.wide_band == "V/U/SHF"
 
 
-TESTS = [test_preset_buttons, test_ddc_translates_and_rejects_alias, test_wide_spectrum_span, test_controller_wide_multi_rds]
+def test_backlog_is_dropped():
+    """Se l'elaborazione e' in ritardo, i pacchetti vecchi si scartano e il thread di lettura non si blocca."""
+    from test_sdrconnect import FakeSdrConnect
+    R = 1_200_000
+    rng = np.random.default_rng(7)
+    noise = (rng.standard_normal(R * 10) + 1j * rng.standard_normal(R * 10)).astype(np.complex64) * 0.01
+    fake = FakeSdrConnect(rate=R, center=14_050_000, iq=noise)
+    cfg = Config()
+    cfg.telnet_port = 0
+    ctl = SdrConnectController(cfg, lambda m: None, lambda s: None)
+    ctl.wait_s = 1.0
+    ctl.connect(f"127.0.0.1:{fake.port}")
+    t0 = time.time()
+    while time.time() - t0 < 15 and ctl.engine is None:
+        time.sleep(0.2)
+    assert ctl.engine is not None
+    pkt = b"\x02\x00" + (np.random.default_rng(1).integers(-3000, 3000, 2 * 60000).astype("<i2")).tobytes()
+    t1 = time.time()
+    for _ in range(60):                                   # 3.6 MS in un colpo solo: 3 s di arretrato
+        ctl._on_binary(pkt)
+    dt = time.time() - t1
+    lim = max(ctl.rate_in * 0.6, 60000.0)
+    print("arretrato accodato in %.3f s, coda %d campioni, scartati %d" % (dt, ctl._qn, ctl._dropped))
+    assert dt < 1.0 and ctl._qn <= lim + 60000
+    assert ctl._dropped > 0 or ctl._qn < 60 * 60000
+    ctl.disconnect()
+
+
+TESTS = [test_backlog_is_dropped, test_preset_buttons, test_ddc_translates_and_rejects_alias, test_wide_spectrum_span, test_controller_wide_multi_rds]
 if __name__ == "__main__":
     for t in TESTS:
         t0 = time.time()
