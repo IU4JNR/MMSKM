@@ -494,6 +494,8 @@ class WideEngine:
         self.ch_power = {}
         self.vdl = None
         self.vdl_key = None
+        self.pkt = None
+        self.pkt_key = None
 
     def start(self):
         self.running = True
@@ -508,7 +510,8 @@ class WideEngine:
             pass
 
     def feed(self, iq):
-        if not (self.cfg.mode_rds or self.cfg.mode_acars or getattr(self.cfg, 'mode_vdl2', False)):
+        if not (self.cfg.mode_rds or self.cfg.mode_acars or getattr(self.cfg, 'mode_vdl2', False)
+                or getattr(self.cfg, 'mode_packet', False)):
             return
         try:
             self.q.put_nowait(np.asarray(iq, np.complex64))
@@ -547,6 +550,10 @@ class WideEngine:
             self._vdl2(x, center, vfo)
         else:
             self.vdl = None
+        if getattr(self.cfg, "mode_packet", False):
+            self._packet(x, center, vfo)
+        else:
+            self.pkt = None
 
     def _rds(self, x, center, vfo):
         fs = self.fs
@@ -641,6 +648,25 @@ class WideEngine:
             self.vdl = Vdl2Channel(fs, ch - center, lambda r, ch=ch: self._vdl2_msg(ch, r), self.log)
         self.vdl.feed(x)
         self.stats["vdl2"] = self.vdl.stats["frames"]
+
+    def _packet(self, x, center, vfo):
+        """Packet AX.25 / APRS 1200 baud sul VFO (solo da 30 MHz in su)."""
+        from .packet import PacketChannel
+        fs = self.fs
+        if vfo is None or vfo < 30e6 or abs(vfo - center) > fs / 2 - 9000.0 or fs < 40000.0:
+            self.pkt = None
+            return
+        key = (center, round(vfo / 50.0))
+        if self.pkt is None or self.pkt_key != key:
+            self.pkt_key = key
+            self.pkt = PacketChannel(fs, vfo - center, lambda t, f=vfo: self._pkt_msg(f, t))
+        self.pkt.feed(x)
+        self.stats["packet"] = self.pkt.stats["good"]
+
+    def _pkt_msg(self, f, txt):
+        key = ("Packet", f, time.time())
+        src = txt.split(">", 1)[0]
+        self.on_item(dict(kind="Packet", key=key, time=time.time(), freq_khz=f / 1000.0, id=src, text=txt, ok=True))
 
     def _vdl2_msg(self, f, r):
         from .vdl2 import describe_avlc

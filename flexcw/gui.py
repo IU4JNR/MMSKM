@@ -697,23 +697,24 @@ class SettingsDialog(tk.Toplevel):
         self._check(f, 8, "Riconoscimento automatico del modo (prova tutti i modi)", "mode_auto")
         self._check(f, 9, "ACARS (VHF aeronautico, AM + MSK 2400 baud)", "mode_acars")
         self._check(f, 10, "RDS sulla Wide FM (87.5-108 MHz)", "mode_rds")
+        self._check(f, 12, "Packet AX.25 / APRS 1200 baud (da 30 MHz in su, es. 144.800 MHz)", "mode_packet")
         self._check(f, 11, "VDL Mode 2 (VHF aeronautico, D8PSK 31.5 kbit/s, 136.975 MHz)", "mode_vdl2")
-        ttk.Label(f, text="Baud RTTY").grid(row=11, column=0, sticky="w", pady=(6, 0))
+        ttk.Label(f, text="Baud RTTY").grid(row=13, column=0, sticky="w", pady=(6, 0))
         self.baud_v = tk.StringVar(value=self.cfg.rtty_baud)
         ttk.Combobox(f, textvariable=self.baud_v, state="readonly", width=8,
-                     values=["auto", "45.45", "50", "75", "100"]).grid(row=11, column=1, sticky="w", pady=(6, 0))
+                     values=["auto", "45.45", "50", "75", "100"]).grid(row=13, column=1, sticky="w", pady=(6, 0))
         ttk.Label(f, text="Bandplan digitale (kHz): RTTY/PSK non vengono mai decodificati fuori da questi limiti",
-                  style="Muted.TLabel").grid(row=12, column=0, columnspan=4, sticky="w", pady=(10, 2))
+                  style="Muted.TLabel").grid(row=14, column=0, columnspan=4, sticky="w", pady=(10, 2))
         self.dig_v = {}
         for r, band in enumerate(BAND_ORDER):
             lo, hi = self.cfg.bandplan_dig[band]
-            ttk.Label(f, text=band, font=FONT_B).grid(row=13 + r, column=0, sticky="w", padx=4, pady=1)
+            ttk.Label(f, text=band, font=FONT_B).grid(row=15 + r, column=0, sticky="w", padx=4, pady=1)
             a, b = tk.StringVar(value=f"{lo:g}"), tk.StringVar(value=f"{hi:g}")
-            ttk.Entry(f, textvariable=a, width=9).grid(row=13 + r, column=1, padx=4)
-            ttk.Entry(f, textvariable=b, width=9).grid(row=13 + r, column=2, padx=4)
+            ttk.Entry(f, textvariable=a, width=9).grid(row=15 + r, column=1, padx=4)
+            ttk.Entry(f, textvariable=b, width=9).grid(row=15 + r, column=2, padx=4)
             self.dig_v[band] = (a, b)
         ttk.Button(f, text="Ripristina predefiniti", command=self._reset_dig).grid(
-            row=13 + len(BAND_ORDER), column=0, columnspan=3, sticky="w", pady=(8, 0))
+            row=15 + len(BAND_ORDER), column=0, columnspan=3, sticky="w", pady=(8, 0))
 
     def _reset_dig(self):
         for band, (lo, hi) in default_dig_plan().items():
@@ -1089,6 +1090,7 @@ class App(tk.Tk):
         sb.pack(side="right", fill="y")
         tv.tag_configure("RDS", foreground="#ffd479")
         tv.tag_configure("VDL2", foreground="#8fe3a2")
+        tv.tag_configure("Packet", foreground="#c9a7ff")
         tv.tag_configure("bad", foreground="#7d8a97")
         self.wide_tv = tv
         self.wide_rows = {}                      # chiave -> iid
@@ -1338,7 +1340,8 @@ class App(tk.Tk):
             self.mv[key] = v
             m.add_checkbutton(label=label, variable=v, command=self._modes_changed)
         m.add_separator()
-        for key, label in (("mode_acars", "ACARS (VHF aeronautico)"), ("mode_vdl2", "VDL Mode 2 (136.975 MHz)"), ("mode_rds", "RDS (Wide FM)")):
+        for key, label in (("mode_acars", "ACARS (VHF aeronautico)"), ("mode_vdl2", "VDL Mode 2 (136.975 MHz)"), ("mode_rds", "RDS (Wide FM)"),
+                           ("mode_packet", "Packet (AX.25 / APRS, da 30 MHz)")):
             v = tk.BooleanVar(value=bool(getattr(self.cfg, key)))
             self.mv[key] = v
             m.add_checkbutton(label=label, variable=v, command=self._modes_changed)
@@ -1364,7 +1367,7 @@ class App(tk.Tk):
         for k, v in self.mv.items():
             setattr(c, k, bool(v.get()))
         if not (c.mode_cw or c.mode_rtty or c.mode_psk31 or c.mode_psk63 or c.mode_amtor or c.mode_pactor
-                or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2):
+                or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2 or c.mode_packet):
             c.mode_cw = True
             self.mv["mode_cw"].set(True)
         c.rtty_baud, c.rtty_reverse = self.baud_var.get(), bool(self.rev_var.get())
@@ -1398,6 +1401,7 @@ class App(tk.Tk):
             self._log(f"{name} disattivato: decodifica solo nel bandplan delle bande radioamatoriali")
             return
         self._sel = name if name in EXTRA_PLAN else None
+        self._auto_modes(name)
         if self.ctl.connected:
             if name == "V/U/SHF":
                 threading.Thread(target=self.ctl.preset_wide, args=("V/U/SHF",), daemon=True).start()
@@ -1406,6 +1410,22 @@ class App(tk.Tk):
         elif name in EXTRA_PLAN:
             self.cfg.wide_band = name
         self._update_band_buttons()
+
+    HF_MODES = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63")
+
+    def _auto_modes(self, name):
+        """Bande HF (160-10 m) e GEN HF: abilita CW, RTTY, PACTOR, AMTOR/SITOR, PSK31, PSK63.
+        V/U/SHF: abilita Packet."""
+        keys = ("mode_packet",) if name == "V/U/SHF" else self.HF_MODES
+        for k in keys:
+            setattr(self.cfg, k, True)
+            self.mv[k].set(True)
+        self.cfg.save()
+        self._modes_label()
+        if self.ctl.engine:
+            with self.ctl.engine.lock:
+                for cid in [i for i, ch in self.ctl.engine.channels.items() if ch.mode != "CW"]:
+                    self.ctl.engine.channels.pop(cid)
 
     def _wide_mode(self, name, key):
         """Pulsanti ACARS / VDL2 / RDS: attivano il decoder e portano SDRconnect sul preset (AM / AM / WFM).

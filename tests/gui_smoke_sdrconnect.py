@@ -105,6 +105,27 @@ wait(lambda: app.cfg.wide_band == "")
 for i in range(20):
     app.update(); time.sleep(0.05)
 assert greens() == [], greens()
+# selezione automatica dei modi: HF -> CW/RTTY/PACTOR/AMTOR/PSK; V/U/SHF -> Packet
+for k in ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63", "mode_packet"):
+    setattr(app.cfg, k, False)
+    app.mv[k].set(False)
+app.cfg.mode_cw = True
+app.mv["mode_cw"].set(True)
+app.band_var.set("20m")
+app._band("20m")
+wait(lambda: app.cfg.wide_band == "", 3)
+assert all(getattr(app.cfg, k) for k in ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63"))
+assert not app.cfg.mode_packet
+app._band("V/U/SHF")
+wait(lambda: app.cfg.wide_band == "V/U/SHF", 3)
+assert app.cfg.mode_packet
+for k in ("mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63"):
+    setattr(app.cfg, k, False)
+    app.mv[k].set(False)
+app._band("GEN HF")
+wait(lambda: app.cfg.wide_band == "GEN HF", 3)
+assert all(getattr(app.cfg, k) for k in ("mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63"))
+print("selezione automatica dei modi OK")
 print("pulsanti ACARS/RDS OK")
 app._toggle(); app.update()
 app.destroy()

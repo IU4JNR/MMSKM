@@ -33,8 +33,12 @@ automatico, bandplan, DXCC, master): cambiano solo la sorgente e i comandi.
   (scheda "Log") eventuali messaggi di diagnostica.
 
 BANDE GEN HF E V/U/SHF, CURSORE VFO
-- La decodifica CW/RTTY/PSK entro il bandplan e' operativa solo con le bande radioamatoriali (160-10 m) o GEN HF; in V/U/SHF
-  (e con ACARS, VDL2, RDS) lavorano solo i decoder a larga banda.
+- Sotto i 30 MHz (bande 160-10 m e GEN HF) si decodificano CW, RTTY, PACTOR, AMTOR/SITOR, PSK31 e PSK63: scegliendo una di
+  queste bande i sei modi si abilitano da soli. Da 30 MHz in su (V/U/SHF, ACARS, VDL2, RDS) si decodificano solo ACARS, VDL2,
+  RDS e Packet: scegliendo V/U/SHF si abilita da solo Packet.
+- Packet: AX.25 / APRS a 1200 baud (AFSK 1200/2200 Hz su FM stretta), per esempio 144.800 MHz (APRS Europa). Decodifica il
+  canale sotto il cursore VFO (imposta in SDRconnect il modo NFM); in "ACARS / RDS" compaiono sorgente>destinazione e testo. Non
+  e' operativo sotto i 30 MHz. Il 9600 baud non e' supportato.
 - Le bande radioamatoriali si scelgono dalla lista a tendina "Banda". Accanto ci sono i pulsanti GEN HF, V/U/SHF, ACARS, VDL2 e
   RDS: solo uno alla volta e' verde (quello selezionato). V/U/SHF porta il ricevitore a 144.500 MHz (il modo non viene cambiato).
 - In V/U/SHF (con flusso IQ da 0,6 MHz in su) spettro e waterfall mostrano tutta la larghezza di banda IQ di SDRconnect
