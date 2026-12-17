@@ -145,7 +145,8 @@ def test_controller_end_to_end():
     assert ok and not bad
     sets = [(c["property"], c["value"]) for c in cmds if c["event_type"] == "set_property"]
     assert ("device_vfo_frequency", "14030000") in sets, sets
-    assert ("demodulator", "CW") in sets, sets                    # selezionando una banda radioamatoriale: CW
+    assert ("demodulator", "CW") in sets, sets
+    assert ("device_sample_rate", "125000") in sets, sets          # bande radioamatoriali: banda IQ 125 kS/s                    # selezionando una banda radioamatoriale: CW
     assert any(p == "device_center_frequency" and 7_000_000 <= int(v) <= 7_100_000 for p, v in sets), sets
     assert any(c["event_type"] == "iq_stream_enable" and c["value"] == "true" for c in cmds)
     assert any(c["event_type"] == "iq_stream_enable" and c["value"] == "false" for c in cmds)

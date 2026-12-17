@@ -347,15 +347,15 @@ class SdrConnectController(Controller):
         if not self.connected or name not in plan:
             return
         self.cfg.wide_band = name if name in EXTRA_PLAN else ""      # GEN HF / V/U/SHF attivi solo se scelti
-        center = pan_center_for(name, plan, self.engine.fs if self.engine else 250000.0)
+        rate = self.GENHF_RATE if name == "GEN HF" else self.HAM_RATE
+        center = pan_center_for(name, plan, self.engine.fs if self.engine else float(rate))
         if name in EXTRA_PLAN and self.last_freq.get(name):
             center = self.last_freq[name] * 1000.0
         self._set("device_center_frequency", int(center))
         self._pan_logged = center
         self.props["device_center_frequency"] = str(int(center))
         mode = "USB" if name == "GEN HF" else "CW"            # bande radioamatoriali -> CW, GEN HF -> USB
-        if name == "GEN HF":
-            self._set_rate(self.GENHF_RATE)                   # GEN HF: banda IQ 250 kS/s
+        self._set_rate(rate)                                  # GEN HF: banda IQ 250 kS/s; bande radioamatoriali: 125 kS/s
         self._set("demodulator", mode)
         self.props["demodulator"] = mode
         self._sync_center()
@@ -368,6 +368,7 @@ class SdrConnectController(Controller):
     PRESETS = {"V/U/SHF": (144_800_000, "NFM", 250_000), "ACARS": (131_725_000, "AM", 1_000_000),
                "VDL2": (136_975_000, "AM", 1_000_000), "RDS": (100_000_000, "WFM", 10_000_000)}
     GENHF_RATE = 250_000
+    HAM_RATE = 125_000
 
     def _set_rate(self, rate):
         """Imposta la frequenza di campionamento IQ di SDRconnect (se diversa); il motore riparte da solo."""
