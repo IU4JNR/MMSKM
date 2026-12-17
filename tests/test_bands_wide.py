@@ -65,7 +65,7 @@ def test_bandplan_decode_only_on_ham_bands():
     assert cw and dig                               # banda radioamatoriale: decodifica nel bandplan
     c.wide_band = "V/U/SHF"
     cw, dig, note = all_ranges(c, 145_000_000, 192000)
-    assert not cw and not dig and note              # V/U/SHF: nessuna decodifica CW/RTTY/PSK
+    assert not cw and not dig and not note          # V/U/SHF: nessuna decodifica CW/RTTY/PSK, nessun messaggio
     c.wide_band = "GEN HF"
     cw, dig, _ = all_ranges(c, 14_050_000, 192000)
     assert cw                                       # GEN HF: tutta la finestra 0-30 MHz
