@@ -34,7 +34,8 @@ ACCENT = "#4cc2ff"
 GOOD = "#3fb950"
 WARN = "#e3b341"
 ORANGE = "#ff9f0a"
-VFO_COL = "#ffffff"       # fascia (bianca, semitrasparente) del VFO di SDRconnect
+VFO_COL = "#ffffff"       # testo della frequenza del VFO
+VFO_LINE = "#6a727e"      # linea sottile del VFO: bianco molto trasparente
 BAD = "#f85149"
 LINE = "#2d3745"
 
@@ -361,16 +362,11 @@ class SpectrumView(ttk.Frame):
                        anchor="ne" if right else "nw", tags="vfo")
 
     def _vfo_band(self, cv, lo, hi, W, y0, y1, tag):
-        """Fascia bianca trasparente (retinatura) larga quanto il filtro del modo; almeno 3 px."""
+        """Cursore del VFO: linea sottile da 1 px, bianca molto tenue (effetto trasparente su sfondo scuro)."""
         vf = self.vfo_hz
-        b = self.vfo_band or (vf, vf)
-        x0 = (max(b[0], lo) - lo) / (hi - lo) * W
-        x1 = (min(b[1], hi) - lo) / (hi - lo) * W
-        xc = (vf - lo) / (hi - lo) * W
-        if x1 - x0 < 3:
-            x0, x1 = xc - 1.5, xc + 1.5
+        x = (vf - lo) / (hi - lo) * W
         kw = {"tags": tag} if tag else {}
-        cv.create_rectangle(x0, y0, x1, y1, fill="#ffffff", stipple="gray50", outline="", **kw)
+        cv.create_line(x, y0, x, y1, fill=VFO_LINE, width=1, **kw)
 
     def _x(self, f):
         lo, hi = self.win
@@ -978,7 +974,7 @@ class App(tk.Tk):
         cb.pack(side="left")
         cb.bind("<<ComboboxSelected>>", self._mode_changed)
         self._build_modes_menu(bar)
-        self.range_lbl = ttk.Label(bar, text="", style="Muted.TLabel")
+        self.range_lbl = ttk.Label(bar, text="", style="Muted.TLabel", width=30)   # troncato: lascia posto ad AFC e Autotune
         self.range_lbl.pack(side="left", padx=4)
         self.cursor_lbl = ttk.Label(bar, text="", font=FONT_MONO)
         self.cursor_lbl.pack(side="right")
