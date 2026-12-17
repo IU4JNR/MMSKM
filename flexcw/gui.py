@@ -1071,11 +1071,11 @@ class App(tk.Tk):
     # ------------------------------------------------------------ ACARS / RDS
     def _build_wide_tab(self, nb):
         tab = ttk.Frame(nb)
-        nb.add(tab, text="ACARS / RDS")
+        nb.add(tab, text="ACARS/RDS/PACKET")
         bar = ttk.Frame(tab, padding=(6, 4))
         bar.pack(fill="x")
-        ttk.Label(bar, text="Attiva ACARS e RDS dal menu Modi. Scegli V/U/SHF, poi sintonizza SDRconnect sulla "
-                            "stazione FM (RDS) o su un canale ACARS (~131 MHz, AM).",
+        ttk.Label(bar, text="Pulsanti ACARS, VDL2, RDS e V/U/SHF (Packet): portano SDRconnect sulla frequenza e sul modo giusti. "
+                            "Sintonizza il cursore sul canale da decodificare.",
                   style="Muted.TLabel").pack(side="left")
         ttk.Button(bar, text="Cancella", command=self._wide_clear).pack(side="right")
         cols = (("utc", "UTC", 56, "center"), ("kind", "Tipo", 56, "center"), ("freq", "kHz", 90, "e"),

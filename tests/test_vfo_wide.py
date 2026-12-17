@@ -126,6 +126,9 @@ def test_preset_buttons():
     print(sets)
     modes = [v for p, v in sets if p == "demodulator"]
     assert modes == ["AM", "AM", "WFM"], modes
+    rates = [v for p, v in sets if p == "device_sample_rate"]
+    assert rates and rates[0] == "1000000" and rates[-1] == "10000000", rates   # ACARS e VDL2 1 MS/s, RDS 10 MS/s
+    assert set(rates) <= {"1000000", "10000000"}, rates
     assert ("device_center_frequency", "136975000") in sets and ("device_vfo_frequency", "136925000") in sets
     assert ("device_center_frequency", "131725000") in sets and ("device_vfo_frequency", "131900000") in sets
     assert ("device_center_frequency", "100000000") in sets and ("device_vfo_frequency", "101500000") in sets

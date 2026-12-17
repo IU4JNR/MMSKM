@@ -38,11 +38,11 @@ BANDE GEN HF E V/U/SHF, CURSORE VFO
   RDS e Packet: scegliendo V/U/SHF resta abilitato solo Packet; i pulsanti ACARS, VDL2 e RDS abilitano solo il rispettivo decoder. Dal menu Modi
   si possono poi cambiare a mano.
 - Packet: AX.25 / APRS a 1200 baud (AFSK 1200/2200 Hz su FM stretta), per esempio 144.800 MHz (APRS Europa). Decodifica il
-  canale sotto il cursore VFO (imposta in SDRconnect il modo NFM); in "ACARS / RDS" compaiono sorgente>destinazione e testo. Non
+  canale sotto il cursore VFO (imposta in SDRconnect il modo NFM); in "ACARS/RDS/PACKET" compaiono sorgente>destinazione e testo. Non
   e' operativo sotto i 30 MHz. Il 9600 baud non e' supportato.
 - Scegliendo una banda radioamatoriale SDRconnect passa in CW; scegliendo GEN HF passa in USB (poi il modo si cambia a mano).
 - Le bande radioamatoriali si scelgono dalla lista a tendina "Banda". Accanto ci sono i pulsanti GEN HF, V/U/SHF, ACARS, VDL2 e
-  RDS: solo uno alla volta e' verde (quello selezionato). V/U/SHF porta il ricevitore a 144.500 MHz (il modo non viene cambiato).
+  RDS: solo uno alla volta e' verde (quello selezionato). V/U/SHF porta il ricevitore a 144.800 MHz in NFM con banda IQ di 250 kS/s.
 - In V/U/SHF (con flusso IQ da 0,6 MHz in su) spettro e waterfall mostrano tutta la larghezza di banda IQ di SDRconnect
   (es. 10 MHz se SDRconnect e' impostato a 10 MS/s), con lo stesso centro. I decoder lavorano su una finestra di ~250 kHz che
   segue il cursore VFO; il resto dello spettro e' attenuato. Fuori da V/U/SHF la vista resta quella stretta attorno al centro.
@@ -53,14 +53,15 @@ BANDE GEN HF E V/U/SHF, CURSORE VFO
 - Sul waterfall e sullo spettro una linea rosa mostra il cursore (VFO) di SDRconnect con la frequenza esatta, es. 14060.000 kHz.
 
 ACARS, VDL MODE 2 E RDS (Wide FM)
-- I pulsanti ACARS, VDL2 e RDS attivano il solo decoder scelto e portano SDRconnect sul preset. ACARS porta SDRconnect a 131.725 MHz
+- I pulsanti ACARS, VDL2 e RDS attivano il solo decoder scelto e portano SDRconnect sul preset (frequenza, modo e banda IQ). ACARS: 131.725 MHz, 1 MS/s; VDL2: 136.975 MHz, 1 MS/s; RDS: 100 MHz, 10 MS/s; GEN HF: 250 kS/s.
+  ACARS porta SDRconnect a 131.725 MHz
   in AM; VDL2 a 136.975 MHz in AM; RDS a 100 MHz in WFM. Dopo il preset il modo non viene piu' cambiato: puoi spostare la frequenza liberamente.
 - Dalla 1.2.1 tutti i modi (CW, RTTY, PSK31/63, AMTOR, PACTOR, ACARS, RDS) sono attivi di default; la prima volta che si
   avvia la nuova versione le impostazioni vecchie vengono portate a "tutti attivi" (poi si possono disattivare dal menu Modi).
-- Si attivano dal menu Modi (o Impostazioni > RTTY / PSK). I risultati sono nella scheda "ACARS / RDS".
+- Si attivano dal menu Modi (o Impostazioni > RTTY / PSK). I risultati sono nella scheda "ACARS/RDS/PACKET".
 - VDL Mode 2: D8PSK a 10500 simboli/s (31.5 kbit/s) su canali da 25 kHz (136.975 MHz e altri tra 136.7 e 137 MHz). Si decodifica il
   canale piu' vicino al VFO (griglia 25 kHz): sintonizza il cursore sul canale. Serve una banda IQ di almeno ~60 kHz attorno al canale.
-  Nella scheda "ACARS / RDS" compaiono indirizzi (esadecimale sorgente>destinazione), byte di controllo e dati AVLC; [FCS?] / [RS?]
+  Nella scheda "ACARS/RDS/PACKET" compaiono indirizzi (esadecimale sorgente>destinazione), byte di controllo e dati AVLC; [FCS?] / [RS?]
   segnalano controlli non superati. Il decoder e' sperimentale: i parametri del protocollo sono ricostruiti dalle fonti pubbliche
   e verificati solo con segnali sintetici; in caso di dubbi incolla il Log.
 - RDS: scegli V/U/SHF e sintonizza SDRconnect (VFO) su una stazione FM (87.5-108 MHz, griglia 100 kHz). Con un flusso IQ largo

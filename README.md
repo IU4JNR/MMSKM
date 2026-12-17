@@ -13,7 +13,7 @@ Decodificatore multimodo e skimmer per **SDRconnect** (SDRplay, 1.0.6 o successi
   in una tabella con Paese/DXCC, stato nuovo DXCC/nuova banda (log ADIF), filtri ed esportazione CSV/ADIF.
 - **Spot RBN** (Reverse Beacon Network): scheda dedicata con filtri per continente di chi spotta e di chi viene spottato
   (es. W1WW spotta IU4JNR = NA → EU), banda e dB minimi, marcatori sullo spettro.
-- **RDS** (nome stazione, PI, PTY, RadioText) sulla Wide FM e **ACARS** (VHF aeronautico, AM + MSK 2400): scheda "ACARS / RDS".
+- **RDS** (nome stazione, PI, PTY, RadioText) sulla Wide FM e **ACARS** (VHF aeronautico, AM + MSK 2400): scheda "ACARS/RDS/PACKET".
 - Bande **GEN HF** (0-30 MHz) e **V/U/SHF** (30-2000 MHz): si decodifica tutta la finestra IQ attorno alla frequenza di SDRconnect; un secondo clic sul pulsante le disattiva.
 - Panadapter e waterfall con zoom, **AFC** (CW, RTTY, PSK: segue segnali che derivano anche di centinaia di Hz), finestre di decodifica flottanti, bandplan CW e digitale per banda.
 - Cluster telnet locale sulla porta **7301** (login con il nominativo).

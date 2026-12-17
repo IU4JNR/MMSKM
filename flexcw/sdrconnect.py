@@ -344,16 +344,18 @@ class SdrConnectController(Controller):
 
     def go_band(self, name):
         plan = active_plan(self.cfg)
-        if not self.connected or name not in plan or not self.engine:
+        if not self.connected or name not in plan:
             return
         self.cfg.wide_band = name if name in EXTRA_PLAN else ""      # GEN HF / V/U/SHF attivi solo se scelti
-        center = pan_center_for(name, plan, self.engine.fs)
+        center = pan_center_for(name, plan, self.engine.fs if self.engine else 250000.0)
         if name in EXTRA_PLAN and self.last_freq.get(name):
             center = self.last_freq[name] * 1000.0
         self._set("device_center_frequency", int(center))
         self._pan_logged = center
         self.props["device_center_frequency"] = str(int(center))
         mode = "USB" if name == "GEN HF" else "CW"            # bande radioamatoriali -> CW, GEN HF -> USB
+        if name == "GEN HF":
+            self._set_rate(self.GENHF_RATE)                   # GEN HF: banda IQ 250 kS/s
         self._set("demodulator", mode)
         self.props["demodulator"] = mode
         self._sync_center()
@@ -362,16 +364,29 @@ class SdrConnectController(Controller):
             f = self.last_freq.get(name) or (center / 1000.0 if name in EXTRA_PLAN else min(lo + 10.0, 0.5 * (lo + hi)))
             self.tune(f)
 
-    PRESETS = {"V/U/SHF": (144_500_000, None), "ACARS": (131_725_000, "AM"), "VDL2": (136_975_000, "AM"), "RDS": (100_000_000, "WFM")}
+    # pulsante -> (frequenza Hz, modo SDRconnect, frequenza di campionamento IQ = "larghezza di banda" in S/s)
+    PRESETS = {"V/U/SHF": (144_800_000, "NFM", 250_000), "ACARS": (131_725_000, "AM", 1_000_000),
+               "VDL2": (136_975_000, "AM", 1_000_000), "RDS": (100_000_000, "WFM", 10_000_000)}
+    GENHF_RATE = 250_000
+
+    def _set_rate(self, rate):
+        """Imposta la frequenza di campionamento IQ di SDRconnect (se diversa); il motore riparte da solo."""
+        try:
+            cur = float(self.props.get("device_sample_rate", 0))
+        except (TypeError, ValueError):
+            cur = 0.0
+        if abs(cur - rate) > 1.0:
+            self._set("device_sample_rate", int(rate))
 
     def preset_wide(self, kind):
-        """Pulsanti V/U/SHF (144.500 MHz), ACARS, VDL2, RDS: V/U/SHF, centro e VFO sulla frequenza tipica e modo di SDRconnect (AM / WFM).
-        Dopo il preset il modo non viene piu' toccato: si puo' cambiare frequenza liberamente."""
+        """Pulsanti V/U/SHF (NFM, 250 kS/s, 144.800 MHz), ACARS (AM, 1 MS/s), VDL2 (AM, 1 MS/s), RDS (WFM, 10 MS/s):
+        V/U/SHF, frequenza di campionamento, centro, VFO e modo. Dopo il preset il modo non viene piu' toccato."""
         if not self.connected or kind not in self.PRESETS:
             return False
-        hz, mode = self.PRESETS[kind]
+        hz, mode, rate = self.PRESETS[kind]
         self.cfg.wide_band = "V/U/SHF"
         self.last_freq["V/U/SHF"] = hz / 1000.0
+        self._set_rate(rate)
         self._set("device_center_frequency", hz)
         self.props["device_center_frequency"] = str(hz)
         if mode:
@@ -381,7 +396,7 @@ class SdrConnectController(Controller):
         self.props["device_vfo_frequency"] = str(hz)
         self._pan_logged = float(hz)
         self._sync_center()
-        self.log(f"{kind}: ricevitore a {hz / 1e6:.3f} MHz" + (f", modo {mode}" if mode else ""))
+        self.log(f"{kind}: ricevitore a {hz / 1e6:.3f} MHz, modo {mode}, banda IQ {rate / 1e6:g} MHz")
         return True
 
     def tune(self, freq_khz):
