@@ -94,3 +94,24 @@ def acars_iq(fs, off_hz=0.0, msgs=(), snr_db=30.0, invert=False, seed=2, lead=0.
     npow = float(np.mean(np.abs(x) ** 2)) / (10 ** (snr_db / 10.0))
     x = x + (rng.standard_normal(n) + 1j * rng.standard_normal(n)) * math.sqrt(npow / 2)
     return x.astype(np.complex64)
+
+
+def vdl2_iq(fs, off_hz, payloads, snr_db=25.0, gap=0.25, seed=4, cfo=0.0):
+    """Bursti VDL Mode 2 (D8PSK) in un flusso IQ a frequenza fs, canale a off_hz dal centro."""
+    from math import gcd
+    from scipy.signal import resample_poly
+    from flexcw.vdl2 import modulate, FS
+    rng = np.random.default_rng(seed)
+    parts = [np.zeros(int(0.3 * FS), complex)]
+    for p in payloads:
+        parts += [modulate(bytes(p)), np.zeros(int(gap * FS), complex)]
+    x = np.concatenate(parts)
+    pw = float(np.mean(np.abs(modulate(bytes(payloads[0]))) ** 2))
+    g = gcd(int(fs), int(FS))
+    y = resample_poly(x, int(fs) // g, int(FS) // g)
+    t = np.arange(len(y)) / fs
+    y = y * np.exp(2j * math.pi * (off_hz + cfo) * t)
+    sig = pw * (FS / fs)
+    npow = sig / 10 ** (snr_db / 10.0) * (FS / fs) ** 0 
+    y = y + (rng.standard_normal(len(y)) + 1j * rng.standard_normal(len(y))) * math.sqrt(sig / 10 ** (snr_db / 10.0) / 2)
+    return y.astype(np.complex64)

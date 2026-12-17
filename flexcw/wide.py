@@ -492,6 +492,8 @@ class WideEngine:
         self._warned = False
         self._scan_n = 0
         self.ch_power = {}
+        self.vdl = None
+        self.vdl_key = None
 
     def start(self):
         self.running = True
@@ -506,7 +508,7 @@ class WideEngine:
             pass
 
     def feed(self, iq):
-        if not (self.cfg.mode_rds or self.cfg.mode_acars):
+        if not (self.cfg.mode_rds or self.cfg.mode_acars or getattr(self.cfg, 'mode_vdl2', False)):
             return
         try:
             self.q.put_nowait(np.asarray(iq, np.complex64))
@@ -541,6 +543,10 @@ class WideEngine:
             self._acars(x, center)
         else:
             self.ac = {}
+        if getattr(self.cfg, "mode_vdl2", False):
+            self._vdl2(x, center, vfo)
+        else:
+            self.vdl = None
 
     def _rds(self, x, center, vfo):
         fs = self.fs
@@ -619,6 +625,32 @@ class WideEngine:
         for f in wanted:
             if f not in self.ac:
                 self.ac[f] = AcarsChannel(fs, f - center, lambda m, f=f: self._acars_msg(f, m))
+
+    def _vdl2(self, x, center, vfo):
+        """VDL Mode 2: un canale da 25 kHz, quello piu' vicino al VFO (griglia dei 25 kHz)."""
+        from .vdl2 import Vdl2Channel
+        fs = self.fs
+        ref = vfo if (vfo is not None and abs(vfo - center) < fs / 2) else center
+        ch = round(ref / 25000.0) * 25000.0
+        if not (AIR_LO <= ch <= AIR_HI) or abs(ch - center) > fs / 2 - 14000.0 or fs < 60000.0:
+            self.vdl = None
+            return
+        key = (ch, center)
+        if self.vdl is None or self.vdl_key != key:
+            self.vdl_key = key
+            self.vdl = Vdl2Channel(fs, ch - center, lambda r, ch=ch: self._vdl2_msg(ch, r), self.log)
+        self.vdl.feed(x)
+        self.stats["vdl2"] = self.vdl.stats["frames"]
+
+    def _vdl2_msg(self, f, r):
+        from .vdl2 import describe_avlc
+        key = ("VDL2", f, time.time())
+        who, txt = describe_avlc(r["payload"])
+        flag = "" if r["fcs_ok"] else " [FCS?]"
+        rs = "" if r["rs_ok"] else " [RS?]"
+        item = dict(kind="VDL2", key=key, time=time.time(), freq_khz=f / 1000.0, id=who,
+                    text=f"{len(r['payload'])} byte{flag}{rs}  {txt}", ok=r["fcs_ok"])
+        self.on_item(item)
 
     def _acars_msg(self, f, m):
         key = ("ACARS", f, time.time())

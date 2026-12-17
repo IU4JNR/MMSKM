@@ -42,13 +42,18 @@ BANDE GEN HF E V/U/SHF, CURSORE VFO
   30000-2000000 kHz) si modificano in Impostazioni > Bandplan e decodifica.
 - Sul waterfall e sullo spettro una linea rosa mostra il cursore (VFO) di SDRconnect con la frequenza esatta, es. 14060.000 kHz.
 
-ACARS E RDS (Wide FM)
-- Accanto a V/U/SHF ci sono i pulsanti ACARS e RDS (verdi se il decoder e' attivo). ACARS porta SDRconnect a 131.725 MHz in AM;
-  RDS a 100 MHz in WFM. Dopo il preset il modo non viene piu' cambiato: puoi spostare la frequenza liberamente.
+ACARS, VDL MODE 2 E RDS (Wide FM)
+- Accanto a V/U/SHF ci sono i pulsanti ACARS, VDL2 e RDS (verdi se il decoder e' attivo). ACARS porta SDRconnect a 131.725 MHz
+  in AM; VDL2 a 136.975 MHz in AM; RDS a 100 MHz in WFM. Dopo il preset il modo non viene piu' cambiato: puoi spostare la frequenza liberamente.
   Un secondo clic sullo stesso pulsante disattiva il decoder.
 - Dalla 1.2.1 tutti i modi (CW, RTTY, PSK31/63, AMTOR, PACTOR, ACARS, RDS) sono attivi di default; la prima volta che si
   avvia la nuova versione le impostazioni vecchie vengono portate a "tutti attivi" (poi si possono disattivare dal menu Modi).
 - Si attivano dal menu Modi (o Impostazioni > RTTY / PSK). I risultati sono nella scheda "ACARS / RDS".
+- VDL Mode 2: D8PSK a 10500 simboli/s (31.5 kbit/s) su canali da 25 kHz (136.975 MHz e altri tra 136.7 e 137 MHz). Si decodifica il
+  canale piu' vicino al VFO (griglia 25 kHz): sintonizza il cursore sul canale. Serve una banda IQ di almeno ~60 kHz attorno al canale.
+  Nella scheda "ACARS / RDS" compaiono indirizzi (esadecimale sorgente>destinazione), byte di controllo e dati AVLC; [FCS?] / [RS?]
+  segnalano controlli non superati. Il decoder e' sperimentale: i parametri del protocollo sono ricostruiti dalle fonti pubbliche
+  e verificati solo con segnali sintetici; in caso di dubbi incolla il Log.
 - RDS: scegli V/U/SHF e sintonizza SDRconnect (VFO) su una stazione FM (87.5-108 MHz, griglia 100 kHz). Con un flusso IQ largo
   (da 0,6 MHz in su, es. 2 o 10 MHz) la decodifica segue il VFO ovunque nella banda IQ: spostando il cursore da una stazione
   all'altra (o con doppio clic sullo spettro) si decodificano tutte, una alla volta. Con flussi stretti (< 0,6 MHz) la

@@ -72,7 +72,7 @@ except Exception as e:
 app._settings(); app.update(); app._dlg.destroy()
 app._help(); app.update()
 # pulsanti ACARS / RDS accanto a V/U/SHF
-assert set(app.wide_btns) == {"mode_acars", "mode_rds"}
+assert set(app.wide_btns) == {"mode_acars", "mode_vdl2", "mode_rds"}
 app.cfg.mode_acars = False
 app._wide_mode("ACARS", "mode_acars")
 app.update()

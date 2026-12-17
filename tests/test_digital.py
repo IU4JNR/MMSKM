@@ -187,7 +187,7 @@ def test_config_and_ranges_and_adif():
     from flexcw.logbook import export_adif
     c = Config()
     assert all(getattr(c, "mode_" + k) for k in ("cw", "rtty", "psk31", "psk63", "amtor", "pactor", "acars", "rds"))
-    for k in ("rtty", "psk31", "psk63", "amtor", "pactor", "acars", "rds"):      # dalla 1.2.1 sono tutti attivi
+    for k in ("rtty", "psk31", "psk63", "amtor", "pactor", "acars", "rds", "vdl2"):      # dalla 1.2.1 sono tutti attivi
         setattr(c, "mode_" + k, False)
     assert c.mode_cw and not c.mode_rtty and c.bandplan_dig["20m"] == [14070.0, 14099.0]
     cw, dig, _ = all_ranges(c, 14_050_000, 192000)

@@ -116,6 +116,8 @@ def test_preset_buttons():
         time.sleep(0.2)
     assert ctl.preset_wide("ACARS")
     assert ctl.tune(131_900.0)                      # cambio frequenza: il modo non viene piu' toccato
+    assert ctl.preset_wide("VDL2")
+    assert ctl.tune(136_925.0)
     assert ctl.preset_wide("RDS")
     assert ctl.tune(101_500.0)
     time.sleep(0.5)
@@ -123,7 +125,8 @@ def test_preset_buttons():
     sets = [(c["property"], c["value"]) for c in list(fake.cmds) if c["event_type"] == "set_property"]
     print(sets)
     modes = [v for p, v in sets if p == "demodulator"]
-    assert modes == ["AM", "WFM"], modes
+    assert modes == ["AM", "AM", "WFM"], modes
+    assert ("device_center_frequency", "136975000") in sets and ("device_vfo_frequency", "136925000") in sets
     assert ("device_center_frequency", "131725000") in sets and ("device_vfo_frequency", "131900000") in sets
     assert ("device_center_frequency", "100000000") in sets and ("device_vfo_frequency", "101500000") in sets
     assert cfg.wide_band == "V/U/SHF"

@@ -697,6 +697,7 @@ class SettingsDialog(tk.Toplevel):
         self._check(f, 8, "Riconoscimento automatico del modo (prova tutti i modi)", "mode_auto")
         self._check(f, 9, "ACARS (VHF aeronautico, AM + MSK 2400 baud)", "mode_acars")
         self._check(f, 10, "RDS sulla Wide FM (87.5-108 MHz)", "mode_rds")
+        self._check(f, 11, "VDL Mode 2 (VHF aeronautico, D8PSK 31.5 kbit/s, 136.975 MHz)", "mode_vdl2")
         ttk.Label(f, text="Baud RTTY").grid(row=11, column=0, sticky="w", pady=(6, 0))
         self.baud_v = tk.StringVar(value=self.cfg.rtty_baud)
         ttk.Combobox(f, textvariable=self.baud_v, state="readonly", width=8,
@@ -935,7 +936,7 @@ class App(tk.Tk):
             b.pack(side="left", padx=1)
             self.band_btns[name] = b
         self.wide_btns = {}
-        for name, key in (("ACARS", "mode_acars"), ("RDS", "mode_rds")):
+        for name, key in (("ACARS", "mode_acars"), ("VDL2", "mode_vdl2"), ("RDS", "mode_rds")):
             b = ttk.Button(bar, text=name, style="Band.TButton", width=6,
                            command=lambda n=name, k=key: self._wide_mode(n, k))
             b.pack(side="left", padx=(8 if name == "ACARS" else 1, 1))
@@ -1077,6 +1078,7 @@ class App(tk.Tk):
         tv.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
         tv.tag_configure("RDS", foreground="#ffd479")
+        tv.tag_configure("VDL2", foreground="#8fe3a2")
         tv.tag_configure("bad", foreground="#7d8a97")
         self.wide_tv = tv
         self.wide_rows = {}                      # chiave -> iid
@@ -1326,7 +1328,7 @@ class App(tk.Tk):
             self.mv[key] = v
             m.add_checkbutton(label=label, variable=v, command=self._modes_changed)
         m.add_separator()
-        for key, label in (("mode_acars", "ACARS (VHF aeronautico)"), ("mode_rds", "RDS (Wide FM)")):
+        for key, label in (("mode_acars", "ACARS (VHF aeronautico)"), ("mode_vdl2", "VDL Mode 2 (136.975 MHz)"), ("mode_rds", "RDS (Wide FM)")):
             v = tk.BooleanVar(value=bool(getattr(self.cfg, key)))
             self.mv[key] = v
             m.add_checkbutton(label=label, variable=v, command=self._modes_changed)
@@ -1352,7 +1354,7 @@ class App(tk.Tk):
         for k, v in self.mv.items():
             setattr(c, k, bool(v.get()))
         if not (c.mode_cw or c.mode_rtty or c.mode_psk31 or c.mode_psk63 or c.mode_amtor or c.mode_pactor
-                or c.mode_auto or c.mode_acars or c.mode_rds):
+                or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2):
             c.mode_cw = True
             self.mv["mode_cw"].set(True)
         c.rtty_baud, c.rtty_reverse = self.baud_var.get(), bool(self.rev_var.get())
@@ -1399,7 +1401,7 @@ class App(tk.Tk):
         setattr(c, key, on)
         self.mv[key].set(on)
         if not on and not (c.mode_cw or c.mode_rtty or c.mode_psk31 or c.mode_psk63 or c.mode_amtor
-                           or c.mode_pactor or c.mode_auto or c.mode_acars or c.mode_rds):
+                           or c.mode_pactor or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2):
             c.mode_cw = True
             self.mv["mode_cw"].set(True)
         c.save()

@@ -47,6 +47,7 @@ class Config:
     mode_amtor: bool = True                 # AMTOR / SITOR (FEC e ARQ)
     mode_pactor: bool = True                # PACTOR-I
     mode_acars: bool = True                 # ACARS (VHF aeronautico, AM + MSK 2400)
+    mode_vdl2: bool = True                  # VDL Mode 2 (D8PSK 31.5 kbit/s, 136.975 MHz)
     mode_rds: bool = True                   # RDS sulla Wide FM (87.5-108 MHz)
     modes_v: int = 1                         # 1 = dalla 1.2.1 tutti i modi attivi di default
     mode_auto: bool = False                  # riconoscimento automatico del modo (prova tutto)
@@ -118,6 +119,8 @@ class Config:
                     setattr(c, fl.name, type(cur)(d[fl.name]))
             except Exception:
                 pass
+        if "mode_vdl2" not in d:                        # il modo VDL2 e' nuovo: attivo come gli altri
+            c.mode_vdl2 = True
         if int(d.get("modes_v", 0) or 0) < 1:          # configurazione precedente: attiva tutti i modi una volta
             for k in ("cw", "rtty", "psk31", "psk63", "amtor", "pactor", "acars", "rds"):
                 setattr(c, "mode_" + k, True)
@@ -138,7 +141,7 @@ class Config:
         if self.rtty_baud not in ("auto", "45.45", "50", "75", "100"):
             self.rtty_baud = "auto"
         if not (self.mode_cw or self.mode_rtty or self.mode_psk31 or self.mode_psk63 or self.mode_amtor
-                or self.mode_pactor or self.mode_auto or self.mode_acars or self.mode_rds):
+                or self.mode_pactor or self.mode_auto or self.mode_acars or self.mode_rds or self.mode_vdl2):
             self.mode_cw = True
         from .bands import EXTRA_PLAN
         if self.wide_band not in EXTRA_PLAN:

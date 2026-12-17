@@ -359,7 +359,7 @@ class SdrConnectController(Controller):
             f = self.last_freq.get(name) or (center / 1000.0 if name in EXTRA_PLAN else min(lo + 10.0, 0.5 * (lo + hi)))
             self.tune(f)
 
-    PRESETS = {"ACARS": (131_725_000, "AM"), "RDS": (100_000_000, "WFM")}
+    PRESETS = {"ACARS": (131_725_000, "AM"), "VDL2": (136_975_000, "AM"), "RDS": (100_000_000, "WFM")}
 
     def preset_wide(self, kind):
         """Pulsanti ACARS / RDS: V/U/SHF, centro e VFO sulla frequenza tipica e modo di SDRconnect (AM / WFM).
