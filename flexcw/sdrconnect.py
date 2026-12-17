@@ -203,15 +203,18 @@ class SdrConnectController(Controller):
             if now - self._m0 >= self.wait_s:
                 self._start_engine(self._mn / (now - self._m0))
             return
-        if self.ddc is not None:
-            if self._wide_on():
-                self.wspec.feed(iq)
-            out = self.ddc.feed(iq, self._ddc_off)
+        ddc, dec, ws = self.ddc, self.dec, self.wspec          # copie locali: disconnect/restart possono azzerarli
+        if ddc is not None:
+            if ws is not None and self.cfg.wide_band == "V/U/SHF":
+                ws.feed(iq)
+            out = ddc.feed(iq, self._ddc_off)
+        elif dec is not None:
+            out = dec.feed(iq)
         else:
-            out = self.dec.feed(iq)
-        if len(out):
-            self.engine.feed(out)
-            w = self.wide
+            return
+        eng, w = self.engine, self.wide
+        if len(out) and eng is not None:
+            eng.feed(out)
             if w:
                 w.feed(out)
 

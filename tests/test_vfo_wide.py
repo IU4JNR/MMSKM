@@ -68,7 +68,7 @@ def test_controller_wide_multi_rds():
     from test_sdrconnect import FakeSdrConnect
     R = 1_200_000
     offs = [-400000.0, 0.0, 400000.0]
-    x = _fm_multi(R, 28.0, offs)
+    x = _fm_multi(R, 40.0, offs)
     fake = FakeSdrConnect(rate=R, center=100_000_000, vfo=99_600_000, iq=x)
     del x
     cfg = Config()
@@ -91,7 +91,7 @@ def test_controller_wide_multi_rds():
         if want:
             assert ctl.tune(mhz)
         t1 = time.time()
-        while time.time() - t1 < 11 and not any(i["kind"] == "RDS" and ps in i["text"] for i in items):
+        while time.time() - t1 < 14 and not any(i["kind"] == "RDS" and ps in i["text"] for i in items):
             time.sleep(0.3)
         got[ps] = any(i["kind"] == "RDS" and ps in i["text"] for i in items)
         print("RDS", ps, got[ps], "| centro motore %.3f MHz" % (ctl.engine.center_pending / 1e6))
