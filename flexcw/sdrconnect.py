@@ -404,6 +404,28 @@ class SdrConnectController(Controller):
         except (KeyError, TypeError, ValueError):
             return []
 
+    DEFAULT_BW = {"CW": 500.0, "USB": 2800.0, "LSB": 2800.0, "AM": 6000.0, "SAM": 6000.0,
+                  "NFM": 12500.0, "WFM": 200000.0}
+
+    def vfo_band_hz(self):
+        """(f_basso, f_alto) in Hz del filtro del modo selezionato attorno al VFO, o None."""
+        try:
+            vfo = float(self.props["device_vfo_frequency"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        mode = str(self.props.get("demodulator", "")).upper()
+        try:
+            bw = float(self.props.get("filter_bandwidth"))
+        except (TypeError, ValueError):
+            bw = 0.0
+        if bw <= 0:
+            bw = self.DEFAULT_BW.get(mode, 3000.0)
+        if mode == "USB":
+            return vfo, vfo + bw
+        if mode == "LSB":
+            return vfo - bw, vfo
+        return vfo - bw / 2.0, vfo + bw / 2.0
+
     def go_band(self, name):
         plan = active_plan(self.cfg)
         if not self.connected or name not in plan:

@@ -34,7 +34,7 @@ ACCENT = "#4cc2ff"
 GOOD = "#3fb950"
 WARN = "#e3b341"
 ORANGE = "#ff9f0a"
-VFO_COL = "#ff2d95"       # cursore del VFO di SDRconnect
+VFO_COL = "#ffffff"       # fascia (bianca, semitrasparente) del VFO di SDRconnect
 BAD = "#f85149"
 LINE = "#2d3745"
 
@@ -136,6 +136,7 @@ class SpectrumView(ttk.Frame):
         super().__init__(master)
         self.on_tune, self.on_motion = on_tune, on_motion
         self.rbn_marks = []
+        self.vfo_band = None          # (f_basso, f_alto) Hz: larghezza di banda del modo selezionato
         self.vfo_hz = None            # frequenza esatta del cursore (VFO) di SDRconnect
         # panadapter e waterfall stanno in un pannello con separatore trascinabile
         self.pw = tk.PanedWindow(self, orient="vertical", sashwidth=6, sashrelief="flat",
@@ -355,9 +356,21 @@ class SpectrumView(ttk.Frame):
             return
         x = (vf - lo) / (hi - lo) * W
         right = x > W * 0.7
-        wf.create_line(x, 0, x, self.WF_H, fill=VFO_COL, width=2, tags="vfo")
+        self._vfo_band(wf, lo, hi, W, 0, self.WF_H, "vfo")
         wf.create_text(x + (-5 if right else 5), 3, text=f"{vf / 1000.0:.3f} kHz", fill=VFO_COL, font=FONT_B,
                        anchor="ne" if right else "nw", tags="vfo")
+
+    def _vfo_band(self, cv, lo, hi, W, y0, y1, tag):
+        """Fascia bianca trasparente (retinatura) larga quanto il filtro del modo; almeno 3 px."""
+        vf = self.vfo_hz
+        b = self.vfo_band or (vf, vf)
+        x0 = (max(b[0], lo) - lo) / (hi - lo) * W
+        x1 = (min(b[1], hi) - lo) / (hi - lo) * W
+        xc = (vf - lo) / (hi - lo) * W
+        if x1 - x0 < 3:
+            x0, x1 = xc - 1.5, xc + 1.5
+        kw = {"tags": tag} if tag else {}
+        cv.create_rectangle(x0, y0, x1, y1, fill="#ffffff", stipple="gray50", outline="", **kw)
 
     def _x(self, f):
         lo, hi = self.win
@@ -421,7 +434,7 @@ class SpectrumView(ttk.Frame):
         if vf is not None and lo <= vf <= hi:
             x = self._x(vf)
             txt = f"{vf / 1000.0:.3f} kHz"
-            cv.create_line(x, top - 4, x, bot, fill=VFO_COL, width=2)
+            self._vfo_band(cv, lo, hi, W, top - 4, bot, None)
             right = x > W * 0.7
             cv.create_text(x + (-4 if right else 4), bot - 36, text="▶ " + txt if not right else txt + " ◀", fill=VFO_COL,
                            font=FONT_B, anchor="ne" if right else "nw")
@@ -1858,6 +1871,7 @@ class App(tk.Tk):
                 try:
                     v = self.ctl.slice_freqs_hz()
                     self.view.vfo_hz = v[0] if v else None
+                    self.view.vfo_band = self.ctl.vfo_band_hz() if hasattr(self.ctl, "vfo_band_hz") else None
                 except Exception:
                     self.view.vfo_hz = None
                 vsnap, vrows = self.ctl.view_snapshot(snap) if hasattr(self.ctl, "view_snapshot") else (snap, None)
