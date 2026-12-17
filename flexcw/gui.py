@@ -1023,10 +1023,10 @@ class App(tk.Tk):
 
         tab2 = ttk.Frame(nb)
         nb.add(tab2, text="Canali attivi")
-        cols = ("freq", "call", "mode", "snr", "wpm", "q", "text")
+        cols = ("freq", "call", "mode", "afc", "snr", "wpm", "q", "text")
         self.ch_tv = ttk.Treeview(tab2, columns=cols, show="headings")
         for c, t, w, a in (("freq", "kHz", 90, "e"), ("call", "Call", 100, "center"), ("mode", "Modo", 80, "center"),
-                           ("snr", "dB", 50, "center"), ("wpm", "WPM/Bd", 60, "center"), ("q", "Qualità", 70, "center"),
+                           ("afc", "AFC Δf Hz", 80, "center"), ("snr", "dB", 50, "center"), ("wpm", "WPM/Bd", 60, "center"), ("q", "Qualità", 70, "center"),
                            ("text", "Testo decodificato", 520, "w")):
             self.ch_tv.heading(c, text=t)
             self.ch_tv.column(c, width=w, anchor=a, stretch=(c == "text"))
@@ -1799,7 +1799,7 @@ class App(tk.Tk):
         tv = self.ch_tv
         tv.delete(*tv.get_children())
         for c in sorted(snap["channels"], key=lambda c: c["freq"]):
-            tv.insert("", "end", values=(f"{c['freq'] / 1000:.2f}", c["call"], c.get("mode", "CW"), f"{c['snr']:.0f}",
+            tv.insert("", "end", values=(f"{c['freq'] / 1000:.2f}", c["call"], c.get("mode", "CW"), f"{c.get('drift', 0):+.0f}", f"{c['snr']:.0f}",
                                          f"{c['wpm']:.0f}", f"{c['good'] * 100:.0f}%", c["text"].strip()))
 
 

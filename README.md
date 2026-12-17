@@ -15,7 +15,7 @@ Decodificatore multimodo e skimmer per **SDRconnect** (SDRplay, 1.0.6 o successi
   (es. W1WW spotta IU4JNR = NA → EU), banda e dB minimi, marcatori sullo spettro.
 - **RDS** (nome stazione, PI, PTY, RadioText) sulla Wide FM e **ACARS** (VHF aeronautico, AM + MSK 2400): scheda "ACARS / RDS".
 - Bande **GEN HF** (0-30 MHz) e **V/U/SHF** (30-2000 MHz): si decodifica tutta la finestra IQ attorno alla frequenza di SDRconnect; un secondo clic sul pulsante le disattiva.
-- Panadapter e waterfall con zoom, AFC, finestre di decodifica flottanti, bandplan CW e digitale per banda.
+- Panadapter e waterfall con zoom, **AFC** (CW, RTTY, PSK: segue segnali che derivano anche di centinaia di Hz), finestre di decodifica flottanti, bandplan CW e digitale per banda.
 - Cluster telnet locale sulla porta **7301** (login con il nominativo).
 
 ## Uso
@@ -28,7 +28,7 @@ Il manuale completo è nel menu **Aiuto** e in `docs/`.
 
 ## Novità
 
-- **1.2.0 beta**: bande **GEN HF** (0-30 MHz) e **V/U/SHF** (30-2000 MHz) selezionabili e deselezionabili; decoder **RDS** (Wide FM) e **ACARS**; cursore del VFO di SDRconnect con frequenza esatta sul waterfall.
+- **1.2.0 beta**: bande **GEN HF** (0-30 MHz) e **V/U/SHF** (30-2000 MHz) selezionabili e deselezionabili; decoder **RDS** (Wide FM) e **ACARS**; cursore del VFO di SDRconnect con frequenza esatta sul waterfall; **AFC** valido per CW, RTTY e PSK (casella AFC) con la deriva in Hz mostrata in "Canali attivi".
 - **1.1.0 beta**: spot RBN con filtri per continente.
 - **1.0.1 beta**: avviso all'avvio sul Full IQ; disconnessione più robusta; nuova icona (sfondo bianco, sinusoide nera, MMDEC).
 - **1.0.0 beta**: prima versione per SDRconnect.

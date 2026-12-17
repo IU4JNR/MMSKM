@@ -16,11 +16,22 @@ RTTY_SEP_HZ = 170.0
 class Channel:
     _next = 1
 
+    @property
+    def freq(self):
+        return self._freq
+
+    @freq.setter
+    def freq(self, v):
+        self._freq = v
+        if self.freq0 is None and v:
+            self.freq0 = v
+
     def __init__(self, b, t):
         self.id = Channel._next
         Channel._next += 1
         self.bin = b
-        self.freq = 0.0
+        self.freq0 = None        # frequenza alla prima rilevazione (per mostrare la deriva seguita dall'AFC)
+        self._freq = 0.0
         self.hi = 0.0
         self.noise = 1.0
         self.snr = 0.0
@@ -384,13 +395,14 @@ class SkimmerEngine:
             if ok:
                 c.last_seen = t
                 if c.mode == "RTTY":
-                    for key in ("bin", "bin2"):
-                        bb = getattr(c, key)
-                        w = a[bb - 1:bb + 2]
-                        nb = bb + int(np.argmax(w)) - 1
-                        if nb != bb and a[nb] > 1.3 * a[bb] and 3 <= nb < N - 3:
-                            setattr(c, key, nb)
-                    c.afc = 0.5 * (self._frac(a, c.bin) + self._frac(a, c.bin2))
+                    if self.cfg.afc:                         # AFC: i due toni seguono la deriva
+                        for key in ("bin", "bin2"):
+                            bb = getattr(c, key)
+                            w = a[bb - 1:bb + 2]
+                            nb = bb + int(np.argmax(w)) - 1
+                            if nb != bb and a[nb] > 1.3 * a[bb] and 3 <= nb < N - 3:
+                                setattr(c, key, nb)
+                        c.afc = 0.5 * (self._frac(a, c.bin) + self._frac(a, c.bin2))
                 else:
                     if self.cfg.afc:
                         self._afc_update(c, a)
@@ -529,7 +541,8 @@ class SkimmerEngine:
             spec = (10 * np.log10(self.avg / self.norm + 1e-20)).astype(np.float32)
             chans = [dict(id=c.id, freq=c.freq, snr=c.snr, wpm=c.wpm, text=c.text[-48:],
                           call=c.call, good=c.dec.quality if c.dec else 0.0,
-                          raw=c.raw[-1500:], rawn=c.rawn, mode=c.mode_label)
+                          raw=c.raw[-1500:], rawn=c.rawn, mode=c.mode_label,
+                          drift=c.freq - (c.freq0 if c.freq0 is not None else c.freq))
                      for c in self.channels.values()]
             if self.ranges is None:
                 ranges = None
