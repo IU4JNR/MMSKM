@@ -197,8 +197,8 @@ def all_ranges(cfg, center_hz, fs, slice_freqs_hz=()):
 
     In V/U/SHF (e con ACARS / VDL2 / RDS) la decodifica CW/RTTY/PSK del bandplan non e' operativa: lavorano solo i
     decoder a larga banda. Il bandplan vale quando si selezionano le bande radioamatoriali (160-10 m) o GEN HF."""
-    if getattr(cfg, "wide_band", "") == "V/U/SHF":
-        return [], [], "V/U/SHF: decodifica del bandplan non attiva (solo ACARS / VDL2 / RDS)"
+    if getattr(cfg, "wide_band", "") == "V/U/SHF" or (not getattr(cfg, "wide_band", "") and center_hz >= 30e6):
+        return [], [], "da 30 MHz in su: solo ACARS / VDL2 / RDS / Packet"
     cw, note = [], ""
     if mode_on(cfg, "cw"):
         cw, note = decode_ranges(cfg, center_hz, fs, slice_freqs_hz)
