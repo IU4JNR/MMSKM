@@ -7,6 +7,7 @@ from .morse import KeyDecoder
 from .lexicon import split_word
 from .digital import Ddc, RttyDecoder, PskMulti, FskMulti, plausible
 
+AFC_GAIN = 0.6           # guadagno del filtro AFC per ogni stima (100 ms)
 FRAME_RATE = 200.0       # frame/s per l'inviluppo (5 ms)
 BLOCK_FRAMES = 20        # frame per blocco (100 ms)
 MAX_DIG = 16             # canali digitali (RTTY/PSK) contemporanei
@@ -296,8 +297,7 @@ class SkimmerEngine:
                 self.nf = np.where(self.nf > 4.0 * nf, nf, 0.8 * self.nf + 0.2 * nf)
         if self.blk < 8:
             return
-        if self.blk % 2 == 0:
-            self._detect()
+        self._detect()                       # a ogni blocco (100 ms): l'AFC segue piu' in fretta
         self._decode(P)
 
     def _detect(self):
@@ -357,7 +357,7 @@ class SkimmerEngine:
         if ch.afc is None or abs(est - ch.afc) > 2.5:
             ch.afc = est
         else:
-            ch.afc += 0.25 * (est - ch.afc)
+            ch.afc += AFC_GAIN * (est - ch.afc)
         # il bin del canale segue la stima (con isteresi) quando la deriva supera mezzo bin
         nb = int(round(ch.afc))
         if nb != b and 2 <= nb < len(a) - 2 and a[nb] >= 0.6 * a[b]:
@@ -451,7 +451,7 @@ class SkimmerEngine:
                             bb = getattr(c, key)
                             w = a[bb - 1:bb + 2]
                             nb = bb + int(np.argmax(w)) - 1
-                            if nb != bb and a[nb] > 1.3 * a[bb] and 3 <= nb < N - 3:
+                            if nb != bb and a[nb] > 1.1 * a[bb] and 3 <= nb < N - 3:
                                 setattr(c, key, nb)
                         c.afc = 0.5 * (self._frac(a, c.bin) + self._frac(a, c.bin2))
                 else:

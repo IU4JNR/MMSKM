@@ -1,4 +1,4 @@
-# SDR Connect MM decoder (V1.6) - note di sviluppo e passaggio
+# SDR Connect MM decoder (V1.7) - note di sviluppo e passaggio
 
 Documento per riprendere il lavoro in una nuova chat. Repository: `IU4JNR/MMSKM` (pubblico, ramo `main`).
 Progetto separato per FlexRadio: `IU4JNR/FlexCWSkimmer` (privato, SmartSDR API, versione 1.5.0): non toccarlo da qui.
@@ -10,14 +10,14 @@ AMTOR/SITOR, PACTOR-I, e da 30 MHz in su ACARS, VDL Mode 2, RDS (Wide FM) e Pack
 (porta 7301) e RBN (filtri per continente). Lingua dell'interfaccia e della documentazione: italiano. Utente: IU4JNR (Verona).
 
 ## Versione e rilascio
-- **Numerazione (richiesta dell'utente):** release maggiore = numero superiore (1.6 -> 1.7); piccole modifiche = terzo numero (1.6 -> 1.6.1 -> 1.6.2).
-  Il tag e' `sdrconnect-v<versione>` (es. `sdrconnect-v1.6.1`), l'installer `SDRConnectMMDecoder-Setup-<versione>.exe`, il titolo della release
+- **Numerazione (richiesta dell'utente):** release maggiore = numero superiore (1.7 -> 1.8); piccole modifiche = terzo numero (1.7 -> 1.7.1 -> 1.7.2).
+  Il tag e' `sdrconnect-v<versione>` (es. `sdrconnect-v1.7.1`), l'installer `SDRConnectMMDecoder-Setup-<versione>.exe`, il titolo della release
   «SDRConnect MM Decoder V<versione>». Quando l'utente chiede di rinominare/aggiornare, scegliere tra maggiore e minore secondo queste regole.
-- Versione corrente nel codice: `SDRC_VERSION = "1.6"` (`flexcw/__init__.py`); il nome del programma e' `SDRC_NAME = "SDR Connect MM decoder"`.
+- Versione corrente nel codice: `SDRC_VERSION = "1.7"` (`flexcw/__init__.py`); il nome del programma e' `SDRC_NAME = "SDR Connect MM decoder"`.
 - Per cambiare versione vanno aggiornati: `flexcw/__init__.py`, `installer/SDRConnectMMDecoder.iss` (MyAppVersion), README, `docs/MANUALE_SDRCONNECT.txt`,
   `.github/workflows/build-sdrconnect.yml` (tag predefinito e titolo della release), `tests/gui_smoke_sdrconnect.py` (titolo atteso) e
   rigenerare `flexcw/manual.py` da `docs/MANUALE.txt` e `docs/MANUALE_SDRCONNECT.txt`.
-- Rilascio: GitHub Actions, workflow "Build SDR Connect MM decoder" (Run workflow su `main`, tag `sdrconnect-v1.6`). Esegue i test, compila l'exe e
+- Rilascio: GitHub Actions, workflow "Build SDR Connect MM decoder" (Run workflow su `main`, tag `sdrconnect-v1.7`). Esegue i test, compila l'exe e
   l'installer e crea/aggiorna la release con `SDRConnectMMDecoder-Setup-<versione>.exe`. Da questo ambiente non si possono spingere tag (proxy 403) e `gh` non e' autenticato.
 - La cartella di configurazione resta `%APPDATA%\FlexCWSkimmer` (file `config_sdrconnect.json`) per compatibilita'.
 

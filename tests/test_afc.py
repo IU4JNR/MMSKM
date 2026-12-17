@@ -53,7 +53,48 @@ def test_afc_follows_drift():
         assert all(abs(x) < 80 for x in d_off), d_off          # a AFC spento il canale resta fermo
 
 
-TESTS = [test_afc_follows_drift]
+def step_run(kind, step_hz=90.0, fs=192000, center=14_085_000, secs=20, tstep=10.0):
+    cfg = Config()
+    cfg.min_spot_snr = 3.0
+    cfg.mode_cw, cfg.mode_rtty, cfg.afc = kind == "cw", kind == "rtty", True
+    cfg.bandplan["20m"] = [14000, 14099]
+    cfg.bandplan_dig["20m"] = [14070, 14099]
+    eng = SkimmerEngine(fs, center, cfg, lambda ch, w: None)
+    cw, dig, _ = all_ranges(cfg, center, fs)
+    eng.set_center(center, cw, dig)
+    rng = np.random.default_rng(5)
+    n = int(fs * secs)
+    t = np.arange(n) / fs
+    x = (rng.normal(size=n) + 1j * rng.normal(size=n)) * 0.3 / np.sqrt(2)
+    txt = "CQ CQ DE IU4JNR IU4JNR K "
+    y = (rtty_iq(txt * 40, 45.45, fs, 0.0) if kind == "rtty" else keying(txt * 60, 22, fs))[:n]
+    t2 = t[:len(y)]
+    f = -5000.0 + np.where(t2 >= tstep, step_hz, 0.0)
+    y = y * np.exp(2j * np.pi * np.cumsum(f) / fs)
+    x[:len(y)] += y
+    x = (x * 1e-4).astype(np.complex64)
+    tr = []
+    for i in range(0, len(x), 4800):
+        eng.feed(x[i:i + 4800])
+        eng.process_pending()
+        s = eng.snapshot()
+        if s and s["channels"]:
+            c = max(s["channels"], key=lambda c: c["snr"])
+            tr.append(((i + 4800) / fs, c["freq"] - center))
+    final = np.median([f for tt, f in tr if tt > tstep + 6])
+    ts = [tt for tt, f in tr if tt >= tstep and abs(f - final) < 15]
+    return (ts[0] - tstep) if ts else 99.0
+
+
+def test_afc_speed():
+    """Risposta a un salto di 90 Hz: l'AFC deve riagganciare in fretta."""
+    for kind, lim in (("cw", 0.8), ("rtty", 1.5)):
+        dt = step_run(kind)
+        print(f"{kind}: riaggancio dopo salto di 90 Hz in {dt:.2f} s")
+        assert dt < lim, (kind, dt)
+
+
+TESTS = [test_afc_follows_drift, test_afc_speed]
 if __name__ == "__main__":
     for t in TESTS:
         t0 = time.time()
