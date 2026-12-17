@@ -79,6 +79,8 @@ def apply_theme(root):
     st.configure("Band.TButton", padding=(7, 3), font=FONT)
     st.configure("BandOn.TButton", padding=(7, 3), font=FONT_B, background="#1f6feb", foreground="white")
     st.map("BandOn.TButton", background=[("active", "#388bfd")])
+    st.configure("BandGreen.TButton", padding=(7, 3), font=FONT_B, background="#2ea043", foreground="white")
+    st.map("BandGreen.TButton", background=[("active", "#3fb950")])
     st.configure("TCheckbutton", background=BG, foreground=FG, indicatorbackground=PANEL2,
                  indicatorforeground=FG, bordercolor=LINE)
     st.map("TCheckbutton", background=[("active", BG)], foreground=[("active", FG)],
@@ -1385,9 +1387,16 @@ class App(tk.Tk):
         cur = None
         if self.ctl.engine:
             from .bands import band_of
-            cur = self.cfg.wide_band or band_of(self.ctl.engine.center / 1000.0, active_plan(self.cfg))
+            from .bands import EXTRA_PLAN
+            plan = {k: v for k, v in active_plan(self.cfg).items() if k not in EXTRA_PLAN}
+            cur = self.cfg.wide_band or band_of(self.ctl.engine.center / 1000.0, plan)
+        from .bands import EXTRA_PLAN as _X
         for n, b in self.band_btns.items():
-            b.configure(style="BandOn.TButton" if n == cur else "Band.TButton")
+            if n in _X:
+                st = "BandGreen.TButton" if self.cfg.wide_band == n else "Band.TButton"
+            else:
+                st = "BandOn.TButton" if n == cur and not self.cfg.wide_band else "Band.TButton"
+            b.configure(style=st)
         self._cur_band = cur
 
     def _tune(self, khz):
