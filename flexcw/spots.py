@@ -97,14 +97,14 @@ class SpotManager:
 
     # ------------------------------------------------------------ verifica call
     def _score(self, call):
+        """(presente nel master, ripetizioni): il master decide per primo, poi vince il piu' ripetuto."""
         e = self.cands[call]
-        bonus = 3 if (self.master is not None and self.master.count and self.cfg.use_master
-                      and call in self.master) else 0
-        return e["count"] + bonus
+        known = bool(self.master is not None and self.master.count and self.cfg.use_master and call in self.master)
+        return (1 if known else 0, e["count"])
 
     def _verify(self, w, fk, now):
         """Tra call simili sulla stessa frequenza resta quello decodificato piu' volte (o presente nel
-        master); lo spot dell'altro viene ritirato. Ritorna False se w perde."""
+        master, che ha la precedenza); lo spot dell'altro viene ritirato. Ritorna False se w perde."""
         for c in [c for c, e in self.cands.items() if now - e["last"] > 600]:
             del self.cands[c]
         e = self.cands.get(w)

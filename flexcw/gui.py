@@ -762,7 +762,7 @@ class SettingsDialog(tk.Toplevel):
         self._check(f, 5, "Verifica i call con il master (preferisce i call noti)", "use_master")
         self._check(f, 6, "Spotta solo call presenti nel master", "master_only")
         self._check(f, 7, "Correggi con il master i call a distanza 1", "master_correct")
-        self._check(f, 8, "Tra call simili sulla stessa frequenza tieni il piu' ripetuto", "verify_similar")
+        self._check(f, 8, "Tra call simili sulla stessa frequenza vince quello nel master (poi il piu' ripetuto)", "verify_similar")
         self._check(f, 9, "Separa le parole CW incollate (CQDX -> CQ DX) con vocabolari EN/IT/radioamatori", "split_words")
         ttk.Label(f, text="Con il log importato gli spot sono colorati: nuovo Paese, nuova banda, lavorato.\n"
                           "Senza log non si puo' sapere cosa e' nuovo e la colonna Stato resta vuota.",
