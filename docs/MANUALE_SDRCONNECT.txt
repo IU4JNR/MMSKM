@@ -40,6 +40,7 @@ BANDE GEN HF E V/U/SHF, CURSORE VFO
 - Packet: AX.25 / APRS a 1200 baud (AFSK 1200/2200 Hz su FM stretta), per esempio 144.800 MHz (APRS Europa). Decodifica il
   canale sotto il cursore VFO (imposta in SDRconnect il modo NFM); in "ACARS / RDS" compaiono sorgente>destinazione e testo. Non
   e' operativo sotto i 30 MHz. Il 9600 baud non e' supportato.
+- Scegliendo una banda radioamatoriale SDRconnect passa in CW; scegliendo GEN HF passa in USB (poi il modo si cambia a mano).
 - Le bande radioamatoriali si scelgono dalla lista a tendina "Banda". Accanto ci sono i pulsanti GEN HF, V/U/SHF, ACARS, VDL2 e
   RDS: solo uno alla volta e' verde (quello selezionato). V/U/SHF porta il ricevitore a 144.500 MHz (il modo non viene cambiato).
 - In V/U/SHF (con flusso IQ da 0,6 MHz in su) spettro e waterfall mostrano tutta la larghezza di banda IQ di SDRconnect

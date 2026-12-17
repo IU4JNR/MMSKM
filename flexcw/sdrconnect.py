@@ -353,6 +353,9 @@ class SdrConnectController(Controller):
         self._set("device_center_frequency", int(center))
         self._pan_logged = center
         self.props["device_center_frequency"] = str(int(center))
+        mode = "USB" if name == "GEN HF" else "CW"            # bande radioamatoriali -> CW, GEN HF -> USB
+        self._set("demodulator", mode)
+        self.props["demodulator"] = mode
         self._sync_center()
         if self.cfg.band_moves_slice:
             lo, hi = plan[name]

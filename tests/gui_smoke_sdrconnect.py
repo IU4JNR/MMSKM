@@ -41,6 +41,8 @@ while time.time() - t1 < 6 and app.cfg.wide_band != "GEN HF":
 for i in range(30):
     app.update(); time.sleep(0.05)
 assert app.cfg.wide_band == "GEN HF"
+assert any(c.get("event_type") == "set_property" and c.get("property") == "demodulator" and c.get("value") == "USB"
+           for c in fake.cmds), "GEN HF deve commutare in USB"
 assert any(c.get("event_type") == "set_property" and c.get("property") == "device_center_frequency" and 7_000_000 <= int(c["value"]) <= 7_200_000
            for c in fake.cmds), [c for c in fake.cmds if c.get("property") == "device_center_frequency"]
 # secondo clic su GEN HF: deseleziona senza spostare la radio
