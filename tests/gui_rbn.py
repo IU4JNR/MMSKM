@@ -7,6 +7,7 @@ import time
 os.environ["APPDATA"] = tempfile.mkdtemp()
 os.environ["FLEXCW_NO_DISCLAIMER"] = "1"
 sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from test_rbn import FakeRbn
 from flexcw import gui
 from flexcw.config import SdrConfig
