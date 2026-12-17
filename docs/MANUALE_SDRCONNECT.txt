@@ -33,6 +33,8 @@ automatico, bandplan, DXCC, master): cambiano solo la sorgente e i comandi.
   (scheda "Log") eventuali messaggi di diagnostica.
 
 BANDE GEN HF E V/U/SHF, CURSORE VFO
+- La decodifica CW/RTTY/PSK entro il bandplan e' operativa solo con le bande radioamatoriali (160-10 m) o GEN HF; in V/U/SHF
+  (e con ACARS, VDL2, RDS) lavorano solo i decoder a larga banda.
 - Le bande radioamatoriali si scelgono dalla lista a tendina "Banda". Accanto ci sono i pulsanti GEN HF, V/U/SHF, ACARS, VDL2 e
   RDS: solo uno alla volta e' verde (quello selezionato). V/U/SHF porta il ricevitore a 144.500 MHz (il modo non viene cambiato).
 - In V/U/SHF (con flusso IQ da 0,6 MHz in su) spettro e waterfall mostrano tutta la larghezza di banda IQ di SDRconnect

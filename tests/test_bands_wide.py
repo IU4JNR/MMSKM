@@ -57,7 +57,21 @@ def test_center_and_config():
     assert not cfg.mode_cw and cfg.mode_rds
 
 
-TESTS = [test_defaults_and_validation, test_only_when_selected, test_center_and_config]
+def test_bandplan_decode_only_on_ham_bands():
+    from flexcw.config import Config
+    from flexcw.bands import all_ranges
+    c = Config()
+    cw, dig, _ = all_ranges(c, 14_050_000, 192000)
+    assert cw and dig                               # banda radioamatoriale: decodifica nel bandplan
+    c.wide_band = "V/U/SHF"
+    cw, dig, note = all_ranges(c, 145_000_000, 192000)
+    assert not cw and not dig and note              # V/U/SHF: nessuna decodifica CW/RTTY/PSK
+    c.wide_band = "GEN HF"
+    cw, dig, _ = all_ranges(c, 14_050_000, 192000)
+    assert cw                                       # GEN HF: tutta la finestra 0-30 MHz
+
+
+TESTS = [test_bandplan_decode_only_on_ham_bands, test_defaults_and_validation, test_only_when_selected, test_center_and_config]
 if __name__ == "__main__":
     for t in TESTS:
         t()

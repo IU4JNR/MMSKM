@@ -287,7 +287,7 @@ class SdrConnectController(Controller):
         if ws is not None and self._wide_on():
             s = ws.snapshot()
             if s:
-                s["ranges"], s["channels"], s["wide"] = esnap["ranges"], esnap["channels"], True
+                s["ranges"], s["channels"], s["wide"] = (esnap["ranges"] or None), esnap["channels"], True
                 return s, ws.drain_rows()
         return esnap, None
 
