@@ -55,8 +55,9 @@ def test_wsclient_interop():
 
 
 class FakeSdrConnect:
-    def __init__(self, rate=384000, secs=40, center=14_050_000, stations=None):
-        self.rate, self.center, self.vfo = rate, center, center + 10000
+    def __init__(self, rate=384000, secs=40, center=14_050_000, stations=None, iq=None, vfo=None):
+        self.rate, self.center, self.vfo = rate, center, (center + 10000 if vfo is None else vfo)
+        self.iq = iq
         self.cmds = []
         self.stations = stations
         self.secs = secs
@@ -74,7 +75,7 @@ class FakeSdrConnect:
                 ws.send(m)
 
         def pump():
-            x = synth(self.rate, self.secs, self.stations, noise=0.3, seed=3) * 6000.0
+            x = (self.iq if self.iq is not None else synth(self.rate, self.secs, self.stations, noise=0.3, seed=3)) * 6000.0
             iq = np.empty(len(x) * 2, "<i2")
             iq[0::2], iq[1::2] = x.real.astype(np.int16), x.imag.astype(np.int16)
             step = int(self.rate * 0.05)
@@ -147,7 +148,29 @@ def test_controller_end_to_end():
     assert any(c["event_type"] == "iq_stream_enable" and c["value"] == "false" for c in cmds)
 
 
-TESTS = [test_parse_target_and_decimator, test_wsclient_interop, test_controller_end_to_end]
+def test_controller_rds_wide_fm():
+    """Catena completa: SDRconnect a 384 kHz, stazione FM con RDS a 100.0 MHz, VFO sulla stazione."""
+    from wide_synth import rds_iq
+    x = rds_iq(384000, 9.0, snr_db=30)
+    fake = FakeSdrConnect(rate=384000, center=100_000_000, vfo=100_000_000, iq=x)
+    cfg = Config()
+    cfg.telnet_port = 0
+    cfg.mode_rds = True
+    items = []
+    ctl = SdrConnectController(cfg, lambda m: None, lambda s: None)
+    ctl.on_wide = items.append
+    ctl.wait_s = 1.0
+    ctl.connect(f"127.0.0.1:{fake.port}")
+    t0 = time.time()
+    while time.time() - t0 < 40 and not any("TESTFM01" in i["text"] and "CIAO MMDEC" in i["text"] for i in items):
+        time.sleep(0.3)
+    ctl.disconnect()
+    ok = [i for i in items if i["kind"] == "RDS" and "TESTFM01" in i["text"]]
+    print("RDS dal controller:", ok[-1]["text"] if ok else items[-1:])
+    assert ok and abs(ok[-1]["freq_khz"] - 100000.0) < 0.01 and "CIAO MMDEC" in ok[-1]["text"]
+
+
+TESTS = [test_parse_target_and_decimator, test_wsclient_interop, test_controller_end_to_end, test_controller_rds_wide_fm]
 if __name__ == "__main__":
     for t in TESTS:
         t0 = time.time()

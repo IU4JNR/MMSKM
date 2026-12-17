@@ -10,8 +10,9 @@ import time
 import numpy as np
 
 from .app import Controller
-from .bands import active_plan, band_of, pan_center_for
+from .bands import active_plan, band_of, pan_center_for, eff_plan, EXTRA_PLAN
 from .dsp import SkimmerEngine
+from .wide import WideEngine
 from .spots import ClusterServer
 from .wsclient import WsClient, WsError
 
@@ -57,6 +58,8 @@ class SdrConnectController(Controller):
         self._mn = 0
         self._stop = False
         self.wait_s = 3.0
+        self.wide = None
+        self.on_wide = None             # callback(dict) per le voci ACARS/RDS (impostata dalla GUI)
 
     @property
     def connected(self):
@@ -100,6 +103,9 @@ class SdrConnectController(Controller):
             except Exception:
                 pass
         self._stop = True
+        if self.wide:
+            self.wide.stop()
+            self.wide = None
         for o in (self.engine, self.cluster, self.ws):
             try:
                 if o:
@@ -194,6 +200,9 @@ class SdrConnectController(Controller):
         out = self.dec.feed(iq)
         if len(out):
             self.engine.feed(out)
+            w = self.wide
+            if w:
+                w.feed(out)
 
     # ------------------------------------------------------------------ motore
     def _start_engine(self, measured):
@@ -216,6 +225,10 @@ class SdrConnectController(Controller):
         except (TypeError, ValueError):
             center = 14_050_000.0
             self.log("Frequenza centrale non comunicata da SDRconnect: uso 14.050 MHz")
+        if self.wide:
+            self.wide.stop()
+        self.wide = WideEngine(fs, self.cfg, self._tuning, lambda it: self.on_wide and self.on_wide(it), self.log)
+        self.wide.start()
         self.engine = SkimmerEngine(fs, center, self.cfg, self.spots.on_word)
         self.engine.on_info = self.log
         self._pan_logged = center
@@ -223,7 +236,19 @@ class SdrConnectController(Controller):
         self.engine.start()
         self.log(f"Flusso IQ: {rate / 1e6:.3f} MHz, decimazione {d} -> {fs} Hz, centro {center / 1e6:.4f} MHz")
 
+    def _tuning(self):
+        """(centro, VFO) in Hz dalle proprieta' di SDRconnect."""
+        def f(k):
+            try:
+                return float(self.props[k])
+            except (KeyError, TypeError, ValueError):
+                return None
+        return f("device_center_frequency"), f("device_vfo_frequency")
+
     def _restart_engine(self):
+        if self.wide:
+            self.wide.stop()
+            self.wide = None
         eng, self.engine = self.engine, None
         if eng:
             eng.stop()
@@ -258,7 +283,10 @@ class SdrConnectController(Controller):
         plan = active_plan(self.cfg)
         if not self.connected or name not in plan or not self.engine:
             return
+        self.cfg.wide_band = name if name in EXTRA_PLAN else ""      # GEN HF / V/U/SHF attivi solo se scelti
         center = pan_center_for(name, plan, self.engine.fs)
+        if name in EXTRA_PLAN and self.last_freq.get(name):
+            center = self.last_freq[name] * 1000.0
         self._set("device_center_frequency", int(center))
         self._pan_logged = center
         self.engine.center_pending = center
@@ -266,19 +294,23 @@ class SdrConnectController(Controller):
         self.update_ranges()
         if self.cfg.band_moves_slice:
             lo, hi = plan[name]
-            f = self.last_freq.get(name) or min(lo + 10.0, 0.5 * (lo + hi))
+            f = self.last_freq.get(name) or (center / 1000.0 if name in EXTRA_PLAN else min(lo + 10.0, 0.5 * (lo + hi)))
             self.tune(f)
 
     def tune(self, freq_khz):
         from .bands import in_plan
         if not self.connected:
             return False
-        if not (in_plan(freq_khz, self.cfg.bandplan) or in_plan(freq_khz, self.cfg.bandplan_dig)):
+        if not (in_plan(freq_khz, eff_plan(self.cfg, self.cfg.bandplan))
+                or in_plan(freq_khz, eff_plan(self.cfg, self.cfg.bandplan_dig))):
             self.log(f"Sintonia rifiutata: {freq_khz:.1f} kHz e' fuori dal bandplan")
             return False
-        b = band_of(freq_khz, self.cfg.bandplan) or band_of(freq_khz, self.cfg.bandplan_dig)
+        b = (band_of(freq_khz, eff_plan(self.cfg, self.cfg.bandplan))
+             or band_of(freq_khz, eff_plan(self.cfg, self.cfg.bandplan_dig)))
         if b:
             self.last_freq[b] = freq_khz
+        if self.cfg.wide_band:
+            self.last_freq[self.cfg.wide_band] = freq_khz
         hz = int(round(freq_khz * 1000))
         eng = self.engine
         if eng and abs(hz - eng.center) > 0.45 * eng.fs:              # fuori dalla banda vista: sposta anche il centro

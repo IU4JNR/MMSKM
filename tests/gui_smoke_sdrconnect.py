@@ -10,7 +10,7 @@ from test_sdrconnect import FakeSdrConnect
 
 fake = FakeSdrConnect(secs=20, stations=[(-20000, 22, "CQ CQ DE I3ABC I3ABC K ", 1.0)])
 app = App("sdrconnect")
-assert "MM decoder" in app.title() and "1.1.0 beta" in app.title(), app.title()
+assert "MM decoder" in app.title() and "1.2.0 beta" in app.title(), app.title()
 assert isinstance(app.ctl, SdrConnectController) and app.cfg.telnet_port == 7301
 app.cfg.telnet_port = 0
 app.ctl.wait_s = 2.0
@@ -25,6 +25,50 @@ for i in range(40):
     app.update(); time.sleep(0.05)
 print("spot:", [s["call"] for s in app.spots_all], "titolo:", app.title())
 assert any(s["call"] == "I3ABC" for s in app.spots_all)
+# cursore del VFO di SDRconnect con la frequenza esatta sul waterfall
+for i in range(60):
+    app.update(); time.sleep(0.05)
+items = app.view.wf.find_withtag("vfo")
+txt = [app.view.wf.itemcget(i, "text") for i in items if app.view.wf.type(i) == "text"]
+print("cursore VFO:", txt)
+assert txt and txt[0] == "14060.000 kHz", txt
+# bande larghe: GEN HF e V/U/SHF
+assert "GEN HF" in app.band_btns and "V/U/SHF" in app.band_btns
+app._band("GEN HF")
+t1 = time.time()
+while time.time() - t1 < 6 and app.cfg.wide_band != "GEN HF":
+    app.update(); time.sleep(0.05)
+for i in range(30):
+    app.update(); time.sleep(0.05)
+assert app.cfg.wide_band == "GEN HF"
+assert any(c.get("event_type") == "set_property" and c.get("property") == "device_center_frequency" and 7_000_000 <= int(c["value"]) <= 7_200_000
+           for c in fake.cmds), [c for c in fake.cmds if c.get("property") == "device_center_frequency"]
+# secondo clic su GEN HF: deseleziona senza spostare la radio
+n_cmd = len(fake.cmds)
+app._band("GEN HF"); app.update()
+assert app.cfg.wide_band == "" and not any(c.get("event_type") == "set_property" for c in fake.cmds[n_cmd:])
+app._band("V/U/SHF"); app.update()
+t1 = time.time()
+while time.time() - t1 < 6 and app.cfg.wide_band != "V/U/SHF":
+    app.update(); time.sleep(0.05)
+assert app.cfg.wide_band == "V/U/SHF"
+app._band("V/U/SHF"); app.update()
+assert app.cfg.wide_band == ""
+app._band("GEN HF")
+t1 = time.time()
+while time.time() - t1 < 6 and app.cfg.wide_band != "GEN HF":
+    app.update(); time.sleep(0.05)
+app._band("20m")
+t1 = time.time()
+while time.time() - t1 < 6 and app.cfg.wide_band:
+    app.update(); time.sleep(0.05)
+assert app.cfg.wide_band == ""
+try:
+    from PIL import ImageGrab
+    if len(sys.argv) > 1:
+        app.update(); ImageGrab.grab().save(sys.argv[1])
+except Exception as e:
+    print("screenshot non disponibile:", e)
 app._settings(); app.update(); app._dlg.destroy()
 app._help(); app.update()
 app._toggle(); app.update()

@@ -1,6 +1,6 @@
 ATTENZIONE: serve il FULL IQ abilitato in SDRconnect (WebSocket API, porta 5454) e il dispositivo avviato (Start).
 
-SDR CONNECT MM DECODER 1.1.0 BETA - NOTE SPECIFICHE
+SDR CONNECT MM DECODER 1.2.0 BETA - NOTE SPECIFICHE
 ==================================================
 Questa edizione usa SDRconnect (SDRplay, versione 1.0.6 o successiva) al posto della radio FlexRadio.
 Funzionamento identico a Flex CW Skimmer (CW, RTTY, PSK31/63, AMTOR/SITOR, PACTOR, riconoscimento
@@ -31,3 +31,19 @@ automatico, bandplan, DXCC, master): cambiano solo la sorgente e i comandi.
 - Edizione BETA: formato esatto dei dati IQ e comandi secondo la documentazione pubblica
   della WebSocket API di SDRconnect; non ancora provata con un RSP reale. Segnala nel Log
   (scheda "Log") eventuali messaggi di diagnostica.
+
+BANDE GEN HF E V/U/SHF, CURSORE VFO
+- Accanto alle bande radioamatoriali ci sono "GEN HF" (0-30 MHz) e "V/U/SHF" (30-2000 MHz). Premendole si decodifica tutta
+  la finestra IQ (~192 kHz) attorno alla frequenza centrale di SDRconnect, ovunque ti trovi: sintonizza SDRconnect dove vuoi.
+  Un secondo clic sul pulsante lo deseleziona e si torna al bandplan delle bande radioamatoriali. I limiti (0-30000 e
+  30000-2000000 kHz) si modificano in Impostazioni > Bandplan e decodifica.
+- Sul waterfall e sullo spettro una linea rosa mostra il cursore (VFO) di SDRconnect con la frequenza esatta, es. 14060.000 kHz.
+
+ACARS E RDS (Wide FM)
+- Si attivano dal menu Modi (o Impostazioni > RTTY / PSK). I risultati sono nella scheda "ACARS / RDS".
+- RDS: scegli V/U/SHF, sintonizza SDRconnect (VFO) su una stazione FM (87.5-108 MHz, griglia 100 kHz). Servono almeno ~150 kHz di
+  banda IQ e la stazione deve stare entro circa +/-30 kHz dal centro. Si ottengono PI, nome stazione (PS), PTY e RadioText.
+- ACARS: scegli V/U/SHF e metti il centro attorno a 131 MHz (canali a 25 kHz: 131.525, 131.725, 131.825, 130.025, ...).
+  I canali con una portante AM vengono decodificati da soli (messaggi con registrazione, etichetta e testo). I messaggi
+  senza BCS verificato sono segnalati con [BCS?].
+- Entrambi sono verificati con segnali sintetici; non sono stati provati con stazioni reali.

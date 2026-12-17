@@ -4,7 +4,7 @@ import socket
 import threading
 import time
 
-from .bands import band_of
+from .bands import band_of, eff_plan
 from .logbook import WorkedDB
 from .master import similar
 
@@ -54,7 +54,7 @@ class SpotManager:
         fk = ch.freq / 1000.0
         mode = getattr(ch, "mode_label", "CW")
         kind = "CW" if getattr(ch, "mode", "CW") == "CW" else "DIG"
-        band = band_of(fk, cfg.bandplan if kind == "CW" else cfg.bandplan_dig)
+        band = band_of(fk, eff_plan(cfg, cfg.bandplan if kind == "CW" else cfg.bandplan_dig))
         if band is None:
             self._rej("fuori bandplan")      # mai spot fuori dal bandplan
             return

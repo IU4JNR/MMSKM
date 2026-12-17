@@ -34,6 +34,7 @@ class Config:
 
     # --- bandplan e finestra di decodifica (kHz) ---
     bandplan: dict = field(default_factory=default_plan)
+    wide_band: str = ""                      # "", "GEN HF" o "V/U/SHF": intervallo largo scelto
     decode_mode: str = "bandplan"            # bandplan / segment / slice
     segments: dict = field(default_factory=dict)   # banda -> [da, a] (modalita' segmento)
     slice_span: float = 3.0                  # kHz per lato intorno agli slice
@@ -45,6 +46,8 @@ class Config:
     mode_psk63: bool = False
     mode_amtor: bool = False                 # AMTOR / SITOR (FEC e ARQ)
     mode_pactor: bool = False                # PACTOR-I
+    mode_acars: bool = False                 # ACARS (VHF aeronautico, AM + MSK 2400)
+    mode_rds: bool = False                   # RDS sulla Wide FM (87.5-108 MHz)
     mode_auto: bool = False                  # riconoscimento automatico del modo (prova tutto)
     rtty_baud: str = "auto"                  # auto / 45.45 / 50 / 75 / 100
     rtty_reverse: bool = False               # scambia mark e space
@@ -130,8 +133,11 @@ class Config:
         if self.rtty_baud not in ("auto", "45.45", "50", "75", "100"):
             self.rtty_baud = "auto"
         if not (self.mode_cw or self.mode_rtty or self.mode_psk31 or self.mode_psk63 or self.mode_amtor
-                or self.mode_pactor or self.mode_auto):
+                or self.mode_pactor or self.mode_auto or self.mode_acars or self.mode_rds):
             self.mode_cw = True
+        from .bands import EXTRA_PLAN
+        if self.wide_band not in EXTRA_PLAN:
+            self.wide_band = ""
         if self.decode_mode not in MODES:
             self.decode_mode = "bandplan"
         seg = {}

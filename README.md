@@ -1,4 +1,4 @@
-# SDR Connect MM decoder (1.1.0 beta)
+# SDR Connect MM decoder (1.2.0 beta)
 
 Decodificatore multimodo e skimmer per **SDRconnect** (SDRplay, 1.0.6 o successiva). Usa la **WebSocket API** di SDRconnect
 (porta 5454) per ricevere il flusso IQ e per controllare frequenza e VFO. Richiede il **Full IQ abilitato** in SDRconnect.
@@ -13,6 +13,8 @@ Decodificatore multimodo e skimmer per **SDRconnect** (SDRplay, 1.0.6 o successi
   in una tabella con Paese/DXCC, stato nuovo DXCC/nuova banda (log ADIF), filtri ed esportazione CSV/ADIF.
 - **Spot RBN** (Reverse Beacon Network): scheda dedicata con filtri per continente di chi spotta e di chi viene spottato
   (es. W1WW spotta IU4JNR = NA → EU), banda e dB minimi, marcatori sullo spettro.
+- **RDS** (nome stazione, PI, PTY, RadioText) sulla Wide FM e **ACARS** (VHF aeronautico, AM + MSK 2400): scheda "ACARS / RDS".
+- Bande **GEN HF** (0-30 MHz) e **V/U/SHF** (30-2000 MHz): si decodifica tutta la finestra IQ attorno alla frequenza di SDRconnect; un secondo clic sul pulsante le disattiva.
 - Panadapter e waterfall con zoom, AFC, finestre di decodifica flottanti, bandplan CW e digitale per banda.
 - Cluster telnet locale sulla porta **7301** (login con il nominativo).
 
@@ -26,15 +28,16 @@ Il manuale completo è nel menu **Aiuto** e in `docs/`.
 
 ## Novità
 
+- **1.2.0 beta**: bande **GEN HF** (0-30 MHz) e **V/U/SHF** (30-2000 MHz) selezionabili e deselezionabili; decoder **RDS** (Wide FM) e **ACARS**; cursore del VFO di SDRconnect con frequenza esatta sul waterfall.
 - **1.1.0 beta**: spot RBN con filtri per continente.
 - **1.0.1 beta**: avviso all'avvio sul Full IQ; disconnessione più robusta; nuova icona (sfondo bianco, sinusoide nera, MMDEC).
 - **1.0.0 beta**: prima versione per SDRconnect.
 
 ## Installer Windows
 
-Con GitHub Actions: **Actions → Build SDR Connect MM decoder (beta) → Run workflow** (tag `sdrconnect-v1.1.0-beta`).
+Con GitHub Actions: **Actions → Build SDR Connect MM decoder (beta) → Run workflow** (tag `sdrconnect-v1.2.0-beta`).
 Il workflow esegue i collaudi, compila con PyInstaller, crea l'installer Inno Setup
-`SDRConnectMMDecoder-Setup-1.1.0-beta.exe` e lo allega a una pre-release.
+`SDRConnectMMDecoder-Setup-1.2.0-beta.exe` e lo allega a una pre-release.
 
 In locale: Python 3.10+ con tkinter, `pip install -r requirements.txt websockets`, poi
 `python SDRConnectMMDecoder.py`.
@@ -50,6 +53,7 @@ flexcw/morse.py         decodificatore Morse adattivo
 flexcw/lexicon.py       separazione parole (EN/IT/radioamatori)
 flexcw/spots.py         validazione nominativi + cluster telnet
 flexcw/rbn.py           client Reverse Beacon Network
+flexcw/wide.py          decoder RDS (Wide FM) e ACARS
 flexcw/gui.py           interfaccia Tk
 tests/                  collaudi con segnali sintetici
 installer/              script Inno Setup

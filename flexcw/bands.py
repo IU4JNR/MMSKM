@@ -16,6 +16,14 @@ DEFAULT_PLAN = {
     "12m": [24890.0, 24920.0],
     "10m": [28000.0, 28300.0],
 }
+# Intervalli "larghi" selezionabili: attivi solo se scelti (cfg.wide_band). Dentro l'intervallo si decodifica
+# tutto cio' che cade nella finestra IQ attorno alla frequenza di SDRconnect.
+EXTRA_PLAN = {
+    "GEN HF": [0.0, 30000.0],          # 0 - 30 MHz
+    "V/U/SHF": [30000.0, 2000000.0],   # 30 - 2000 MHz
+}
+EXTRA_START = {"GEN HF": 7100.0, "V/U/SHF": 145000.0}    # frequenza (kHz) a cui si va scegliendo l'intervallo
+DEFAULT_PLAN.update({b: list(v) for b, v in EXTRA_PLAN.items()})
 BAND_ORDER = list(DEFAULT_PLAN)
 
 # Limiti predefiniti (kHz) per RTTY/PSK: sono una proposta (zone digitali usuali), modificabili
@@ -30,6 +38,7 @@ DEFAULT_DIGITAL_PLAN = {
     "12m": [24910.0, 24929.0],
     "10m": [28070.0, 28150.0],
 }
+DEFAULT_DIGITAL_PLAN.update({b: list(v) for b, v in EXTRA_PLAN.items()})
 
 # Estremi "larghi" delle bande radioamatoriali (kHz): servono solo per assegnare la banda
 # ai nominativi importati da un log ADIF.
@@ -69,10 +78,16 @@ def clean_plan(plan, base=None):
             lo, hi = float(lim[0]), float(lim[1])
         except (TypeError, ValueError, IndexError):
             raise ValueError(f"Bandplan {band}: valori non validi")
-        if not (0 < lo < hi):
+        if not (0 <= lo < hi):
             raise ValueError(f"Bandplan {band}: 'da' deve essere minore di 'a'")
         out[band] = [lo, hi]
     return out
+
+
+def eff_plan(cfg, plan):
+    """Bandplan effettivo: le bande ordinarie piu' l'intervallo largo (GEN HF, V/U/SHF) solo se scelto."""
+    wide = getattr(cfg, "wide_band", "")
+    return {b: v for b, v in plan.items() if b not in EXTRA_PLAN or b == wide}
 
 
 def band_of(freq_khz, plan):
@@ -115,7 +130,7 @@ def decode_ranges(cfg, center_hz, fs, slice_freqs_hz=(), plan=None, segments=Tru
     Restituisce (ranges, nota). Con una lista vuota non si decodifica nulla.
     `plan` seleziona il bandplan (CW per default); per i modi digitali si passa quello digitale.
     """
-    plan = cfg.bandplan if plan is None else plan
+    plan = eff_plan(cfg, cfg.bandplan if plan is None else plan)
     win = (center_hz - fs / 2.0, center_hz + fs / 2.0)
     mode = cfg.decode_mode
     note = ""
@@ -161,6 +176,8 @@ def describe_ranges(ranges):
 def pan_center_for(band, plan, fs_hz):
     """Centro (Hz) del panadapter per vedere il bandplan della banda con la finestra IQ data."""
     lo, hi = plan[band][0] * 1e3, plan[band][1] * 1e3
+    if band in EXTRA_PLAN:
+        return min(max(EXTRA_START[band] * 1e3, lo + fs_hz / 2.0), hi - fs_hz / 2.0)
     if hi - lo <= fs_hz * 0.92:
         return (lo + hi) / 2.0
     return lo + fs_hz * 0.48
