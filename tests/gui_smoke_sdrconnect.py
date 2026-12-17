@@ -132,6 +132,12 @@ wait(lambda: app.cfg.wide_band == "V/U/SHF", 3)
 assert only(("mode_rds",))
 print("selezione automatica dei modi OK")
 print("pulsanti ACARS/RDS OK")
+app._snap = {"channels": [{"freq": 14030123.0, "mode": "CW"}, {"freq": 14090000.0, "mode": "PSK"}]}
+assert abs(app._autotune(14030.2) - 14030.123) < 1e-6          # si aggancia al CW vicino
+assert app._autotune(14090.1) == 14090.1                        # PSK: non e' CW/RTTY
+assert app._autotune(14050.0) == 14050.0                        # nessun segnale vicino
+assert app.cfg.autotune is False and app.v_autotune.get() is False
+print("autotune OK")
 app._toggle(); app.update()
 app.destroy()
 print("OK")

@@ -987,6 +987,9 @@ class App(tk.Tk):
         self.v_out = tk.BooleanVar(value=self.cfg.show_bottom)
         for txt, var in (("Output", self.v_out), ("Waterfall", self.v_wf), ("Panadapter", self.v_spec)):
             ttk.Checkbutton(bar, text=txt, variable=var, command=self._apply_layout).pack(side="right", padx=4)
+        self.v_autotune = tk.BooleanVar(value=self.cfg.autotune)
+        ttk.Checkbutton(bar, text="Autotune", variable=self.v_autotune,
+                        command=lambda: setattr(self.cfg, "autotune", bool(self.v_autotune.get()))).pack(side="right", padx=4)
         self.v_afc = tk.BooleanVar(value=self.cfg.afc)
         ttk.Checkbutton(bar, text="AFC", variable=self.v_afc,
                         command=lambda: setattr(self.cfg, "afc", bool(self.v_afc.get()))).pack(side="right", padx=8)
@@ -1490,7 +1493,27 @@ class App(tk.Tk):
     def _tune(self, khz):
         if not self.ctl.connected:
             return
+        if getattr(self.cfg, "autotune", False):
+            khz = self._autotune(khz)
         threading.Thread(target=self.ctl.tune, args=(khz,), daemon=True).start()
+
+    def _autotune(self, khz, span_hz=300.0):
+        """Autotune: il doppio clic si aggancia alla frequenza esatta del segnale CW/RTTY piu' vicino
+        (entro ±300 Hz); se non c'e' nulla di rilevato si sintonizza dove si e' cliccato."""
+        snap = self._snap
+        if not snap:
+            return khz
+        best = None
+        for c in snap.get("channels", ()):
+            if c.get("mode", "CW") not in ("CW", "RTTY"):
+                continue
+            d = abs(c["freq"] - khz * 1000.0)
+            if d <= span_hz and (best is None or d < best[0]):
+                best = (d, c["freq"])
+        if best is None:
+            return khz
+        self._log(f"Autotune: {khz:.2f} -> {best[1] / 1000.0:.3f} kHz")
+        return best[1] / 1000.0
 
     def _motion(self, khz):
         self.cursor_lbl.configure(text=f"{khz:,.2f} kHz".replace(",", " "))

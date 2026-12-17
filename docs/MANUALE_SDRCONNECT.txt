@@ -78,3 +78,8 @@ ACARS, VDL MODE 2 E RDS (Wide FM)
   I canali con una portante AM vengono decodificati da soli (messaggi con registrazione, etichetta e testo). I messaggi
   senza BCS verificato sono segnalati con [BCS?].
 - Entrambi sono verificati con segnali sintetici; non sono stati provati con stazioni reali.
+
+AUTOTUNE E SEGNALI SPURI
+- Casella Autotune (accanto ad AFC): con la casella attiva, il doppio clic sul panadapter porta il VFO sulla frequenza
+  esatta del segnale CW o RTTY rilevato piu' vicino (entro 300 Hz); se non c'e' nulla, sintonizza dove hai cliccato.
+- Portanti fisse (mai manipolate per piu' di 3 secondi) e rumore a larga banda non vengono decodificati.
