@@ -1,6 +1,6 @@
 ATTENZIONE: serve il FULL IQ abilitato in SDRconnect (WebSocket API, porta 5454) e il dispositivo avviato (Start).
 
-SDR CONNECT MM DECODER 1.2.0 BETA - NOTE SPECIFICHE
+SDR CONNECT MM DECODER 1.2.1 BETA - NOTE SPECIFICHE
 ==================================================
 Questa edizione usa SDRconnect (SDRplay, versione 1.0.6 o successiva) al posto della radio FlexRadio.
 Funzionamento identico a Flex CW Skimmer (CW, RTTY, PSK31/63, AMTOR/SITOR, PACTOR, riconoscimento
@@ -33,6 +33,9 @@ automatico, bandplan, DXCC, master): cambiano solo la sorgente e i comandi.
   (scheda "Log") eventuali messaggi di diagnostica.
 
 BANDE GEN HF E V/U/SHF, CURSORE VFO
+- In V/U/SHF (con flusso IQ da 0,6 MHz in su) spettro e waterfall mostrano tutta la larghezza di banda IQ di SDRconnect
+  (es. 10 MHz se SDRconnect e' impostato a 10 MS/s), con lo stesso centro. I decoder lavorano su una finestra di ~250 kHz che
+  segue il cursore VFO; il resto dello spettro e' attenuato. Fuori da V/U/SHF la vista resta quella stretta attorno al centro.
 - Accanto alle bande radioamatoriali ci sono "GEN HF" (0-30 MHz) e "V/U/SHF" (30-2000 MHz). Premendole si decodifica tutta
   la finestra IQ (~192 kHz) attorno alla frequenza centrale di SDRconnect, ovunque ti trovi: sintonizza SDRconnect dove vuoi.
   Un secondo clic sul pulsante lo deseleziona e si torna al bandplan delle bande radioamatoriali. I limiti (0-30000 e
@@ -41,8 +44,10 @@ BANDE GEN HF E V/U/SHF, CURSORE VFO
 
 ACARS E RDS (Wide FM)
 - Si attivano dal menu Modi (o Impostazioni > RTTY / PSK). I risultati sono nella scheda "ACARS / RDS".
-- RDS: scegli V/U/SHF, sintonizza SDRconnect (VFO) su una stazione FM (87.5-108 MHz, griglia 100 kHz). Servono almeno ~150 kHz di
-  banda IQ e la stazione deve stare entro circa +/-30 kHz dal centro. Si ottengono PI, nome stazione (PS), PTY e RadioText.
+- RDS: scegli V/U/SHF e sintonizza SDRconnect (VFO) su una stazione FM (87.5-108 MHz, griglia 100 kHz). Con un flusso IQ largo
+  (da 0,6 MHz in su, es. 2 o 10 MHz) la decodifica segue il VFO ovunque nella banda IQ: spostando il cursore da una stazione
+  all'altra (o con doppio clic sullo spettro) si decodificano tutte, una alla volta. Con flussi stretti (< 0,6 MHz) la
+  stazione deve stare entro circa +/-30 kHz dal centro. Si ottengono PI, nome stazione (PS), PTY e RadioText.
 - ACARS: scegli V/U/SHF e metti il centro attorno a 131 MHz (canali a 25 kHz: 131.525, 131.725, 131.825, 130.025, ...).
   I canali con una portante AM vengono decodificati da soli (messaggi con registrazione, etichetta e testo). I messaggi
   senza BCS verificato sono segnalati con [BCS?].

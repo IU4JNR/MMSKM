@@ -252,6 +252,8 @@ class SpectrumView(ttk.Frame):
     def _window(snap):
         c, fs = snap["center"], snap["fs"]
         rg = snap["ranges"]
+        if snap.get("wide"):                                  # V/U/SHF: tutta la banda IQ come SDRconnect
+            return c - fs / 2.0, c + fs / 2.0
         if rg:
             lo, hi = min(a for a, b in rg), max(b for a, b in rg)
             pad = max((hi - lo) * 0.02, 300.0)
@@ -1369,7 +1371,7 @@ class App(tk.Tk):
             self.cfg.wide_band = ""
             self.cfg.save()
             if self.ctl.connected:
-                self.ctl.apply_config()
+                getattr(self.ctl, "_sync_center", self.ctl.apply_config)()
             self._update_band_buttons()
             self._log(f"{name} disattivato: decodifica solo nel bandplan delle bande radioamatoriali")
             return
@@ -1774,7 +1776,9 @@ class App(tk.Tk):
                     self.view.vfo_hz = v[0] if v else None
                 except Exception:
                     self.view.vfo_hz = None
-                self.view.update(snap, eng.drain_rows())
+                vsnap, vrows = self.ctl.view_snapshot(snap) if hasattr(self.ctl, "view_snapshot") else (snap, None)
+                rows = eng.drain_rows()
+                self.view.update(vsnap, rows if vrows is None else vrows)
                 self._fill_channels(snap)
                 self.range_lbl.configure(
                     text=describe_ranges(snap["ranges"] or []) if snap["ranges"] is not None else "tutto")

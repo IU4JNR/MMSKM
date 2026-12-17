@@ -12,12 +12,14 @@ import numpy as np
 from .app import Controller
 from .bands import active_plan, band_of, pan_center_for, eff_plan, EXTRA_PLAN
 from .dsp import SkimmerEngine
+from .vfoddc import VfoDdc, WideSpectrum, choose_decimation
 from .wide import WideEngine
 from .spots import ClusterServer
 from .wsclient import WsClient, WsError
 
 DEFAULT_PORT = 5454
 TARGET_FS = 192000.0
+WIDE_MIN_RATE = 600000.0         # da qui in su si usa il DDC sul VFO (V/U/SHF mostra tutta la banda IQ)
 
 
 def parse_target(text):
@@ -59,6 +61,9 @@ class SdrConnectController(Controller):
         self._stop = False
         self.wait_s = 3.0
         self.wide = None
+        self.ddc = None                 # IQ a banda piena -> ~250 kHz attorno al VFO (solo flussi larghi)
+        self.wspec = None               # spettro a banda piena (V/U/SHF)
+        self._ddc_off = 0.0
         self.on_wide = None             # callback(dict) per le voci ACARS/RDS (impostata dalla GUI)
 
     @property
@@ -165,7 +170,9 @@ class SdrConnectController(Controller):
             if p == "device_center_frequency":
                 self._center_changed(float(v))
             elif p == "device_vfo_frequency":
-                if self.cfg.decode_mode == "slice":
+                if self._wide_on():
+                    self._sync_center()
+                elif self.cfg.decode_mode == "slice":
                     self.update_ranges()
             elif p == "device_sample_rate" and self.engine is not None \
                     and abs(float(v) - self.rate_in) > 0.02 * self.rate_in:
@@ -179,8 +186,7 @@ class SdrConnectController(Controller):
             if abs(c - self._pan_logged) > 500.0:
                 self._pan_logged = c
                 self.log(f"SDRconnect: centro {c / 1e6:.4f} MHz")
-            self.engine.center_pending = c
-            self.update_ranges()
+            self._sync_center()
 
     def _on_binary(self, data):
         if len(data) < 6 or data[0] | data[1] << 8 != 2:       # solo IQ del dispositivo primario
@@ -197,7 +203,12 @@ class SdrConnectController(Controller):
             if now - self._m0 >= self.wait_s:
                 self._start_engine(self._mn / (now - self._m0))
             return
-        out = self.dec.feed(iq)
+        if self.ddc is not None:
+            if self._wide_on():
+                self.wspec.feed(iq)
+            out = self.ddc.feed(iq, self._ddc_off)
+        else:
+            out = self.dec.feed(iq)
         if len(out):
             self.engine.feed(out)
             w = self.wide
@@ -217,9 +228,16 @@ class SdrConnectController(Controller):
             rate = round(measured / 1000.0) * 1000.0
             self.log(f"Frequenza IQ misurata {measured / 1e3:.1f} kHz (SDRconnect dichiara {nominal / 1e3:.1f} kHz)")
         self.rate_in = rate
-        d = 1 if rate <= 250000 else int(round(rate / TARGET_FS))
-        fs = int(round(rate / d))
-        self.dec = Decimator(d)
+        self.ddc = self.wspec = None
+        if rate >= WIDE_MIN_RATE:
+            d = choose_decimation(rate)
+            fs = int(round(rate / d))
+            self.dec = None
+            self.ddc = VfoDdc(rate, d)
+        else:
+            d = 1 if rate <= 250000 else int(round(rate / TARGET_FS))
+            fs = int(round(rate / d))
+            self.dec = Decimator(d)
         try:
             center = float(self.props.get("device_center_frequency"))
         except (TypeError, ValueError):
@@ -227,14 +245,53 @@ class SdrConnectController(Controller):
             self.log("Frequenza centrale non comunicata da SDRconnect: uso 14.050 MHz")
         if self.wide:
             self.wide.stop()
-        self.wide = WideEngine(fs, self.cfg, self._tuning, lambda it: self.on_wide and self.on_wide(it), self.log)
+        self.wide = WideEngine(fs, self.cfg, self._stream_tuning, lambda it: self.on_wide and self.on_wide(it), self.log)
         self.wide.start()
+        if self.ddc is not None:
+            self.wspec = WideSpectrum(rate, center)
+            self._ddc_off = 0.0
         self.engine = SkimmerEngine(fs, center, self.cfg, self.spots.on_word)
         self.engine.on_info = self.log
         self._pan_logged = center
-        self.update_ranges()
+        self._sync_center()
         self.engine.start()
         self.log(f"Flusso IQ: {rate / 1e6:.3f} MHz, decimazione {d} -> {fs} Hz, centro {center / 1e6:.4f} MHz")
+
+    def _wide_on(self):
+        """True se e' attivo V/U/SHF con un flusso IQ largo: spettro a banda piena e DDC sul VFO."""
+        return self.ddc is not None and self.cfg.wide_band == "V/U/SHF"
+
+    def _sync_center(self):
+        """Allinea centro del motore e offset del DDC: VFO in V/U/SHF (flusso largo), altrimenti centro SDRconnect."""
+        eng = self.engine
+        if eng is None:
+            return
+        c, v = self._tuning()
+        if c is None:
+            c = eng.center
+        target, off = c, 0.0
+        if self._wide_on() and v is not None and abs(v - c) < 0.5 * self.rate_in - 0.5 * eng.fs:
+            target, off = v, v - c
+        if self.wspec is not None:
+            self.wspec.center = c
+        self._ddc_off = off
+        eng.center_pending = target
+        self.update_ranges()
+
+    def view_snapshot(self, esnap):
+        """(snapshot, righe) per il panadapter: in V/U/SHF lo spettro a banda piena come SDRconnect."""
+        ws = self.wspec
+        if ws is not None and self._wide_on():
+            s = ws.snapshot()
+            if s:
+                s["ranges"], s["channels"], s["wide"] = esnap["ranges"], esnap["channels"], True
+                return s, ws.drain_rows()
+        return esnap, None
+
+    def _stream_tuning(self):
+        """(centro del flusso che arriva ai decoder, VFO): col DDC il centro e' il VFO."""
+        c, v = self._tuning()
+        return (c + self._ddc_off if c is not None else None), v
 
     def _tuning(self):
         """(centro, VFO) in Hz dalle proprieta' di SDRconnect."""
@@ -250,6 +307,7 @@ class SdrConnectController(Controller):
             self.wide.stop()
             self.wide = None
         eng, self.engine = self.engine, None
+        self.ddc = self.wspec = None
         if eng:
             eng.stop()
         self._m0, self._mn = None, 0
@@ -259,6 +317,8 @@ class SdrConnectController(Controller):
             time.sleep(2.0)
             self._get("device_center_frequency")
             self._get("device_vfo_frequency")
+            if self.engine is not None:
+                self._sync_center()
 
     def _watchdog(self):
         if not self.connected:
@@ -289,9 +349,8 @@ class SdrConnectController(Controller):
             center = self.last_freq[name] * 1000.0
         self._set("device_center_frequency", int(center))
         self._pan_logged = center
-        self.engine.center_pending = center
         self.props["device_center_frequency"] = str(int(center))
-        self.update_ranges()
+        self._sync_center()
         if self.cfg.band_moves_slice:
             lo, hi = plan[name]
             f = self.last_freq.get(name) or (center / 1000.0 if name in EXTRA_PLAN else min(lo + 10.0, 0.5 * (lo + hi)))
@@ -313,13 +372,16 @@ class SdrConnectController(Controller):
             self.last_freq[self.cfg.wide_band] = freq_khz
         hz = int(round(freq_khz * 1000))
         eng = self.engine
-        if eng and abs(hz - eng.center) > 0.45 * eng.fs:              # fuori dalla banda vista: sposta anche il centro
+        wide = self._wide_on()
+        c, _ = self._tuning()
+        if wide and c is not None and abs(hz - c) < 0.5 * self.rate_in - 0.5 * eng.fs:
+            pass                                                      # dentro la banda IQ: il centro non si muove
+        elif eng and abs(hz - eng.center) > 0.45 * eng.fs:            # fuori dalla banda vista: sposta anche il centro
             self._set("device_center_frequency", hz)
             self.props["device_center_frequency"] = str(hz)
-            eng.center_pending = float(hz)
-            self.update_ranges()
         self._set("device_vfo_frequency", hz)
         self.props["device_vfo_frequency"] = str(hz)
+        self._sync_center()
         return True
 
     # niente spot sul "panadapter" (SDRconnect non li accetta) ne' ritiro dalla radio

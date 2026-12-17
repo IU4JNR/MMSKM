@@ -1,4 +1,4 @@
-# SDR Connect MM decoder (1.2.0 beta)
+# SDR Connect MM decoder (1.2.1 beta)
 
 Decodificatore multimodo e skimmer per **SDRconnect** (SDRplay, 1.0.6 o successiva). Usa la **WebSocket API** di SDRconnect
 (porta 5454) per ricevere il flusso IQ e per controllare frequenza e VFO. Richiede il **Full IQ abilitato** in SDRconnect.
@@ -28,16 +28,16 @@ Il manuale completo è nel menu **Aiuto** e in `docs/`.
 
 ## Novità
 
-- **1.2.0 beta**: bande **GEN HF** (0-30 MHz) e **V/U/SHF** (30-2000 MHz) selezionabili e deselezionabili; decoder **RDS** (Wide FM) e **ACARS**; cursore del VFO di SDRconnect con frequenza esatta sul waterfall; **AFC** valido per CW, RTTY e PSK (casella AFC) con la deriva in Hz mostrata in "Canali attivi".
+- **1.2.1 beta**: in **V/U/SHF** panadapter e waterfall mostrano tutta la banda IQ di SDRconnect (es. 10 MHz) e i decoder (RDS, ACARS, CW, RTTY) seguono il cursore VFO su tutta la banda; prima: bande **GEN HF** (0-30 MHz) e **V/U/SHF** (30-2000 MHz) selezionabili e deselezionabili; decoder **RDS** (Wide FM) e **ACARS**; cursore del VFO di SDRconnect con frequenza esatta sul waterfall; **AFC** valido per CW, RTTY e PSK (casella AFC) con la deriva in Hz mostrata in "Canali attivi".
 - **1.1.0 beta**: spot RBN con filtri per continente.
 - **1.0.1 beta**: avviso all'avvio sul Full IQ; disconnessione più robusta; nuova icona (sfondo bianco, sinusoide nera, MMDEC).
 - **1.0.0 beta**: prima versione per SDRconnect.
 
 ## Installer Windows
 
-Con GitHub Actions: **Actions → Build SDR Connect MM decoder (beta) → Run workflow** (tag `sdrconnect-v1.2.0-beta`).
+Con GitHub Actions: **Actions → Build SDR Connect MM decoder (beta) → Run workflow** (tag `sdrconnect-v1.2.1-beta`).
 Il workflow esegue i collaudi, compila con PyInstaller, crea l'installer Inno Setup
-`SDRConnectMMDecoder-Setup-1.2.0-beta.exe` e lo allega a una pre-release.
+`SDRConnectMMDecoder-Setup-1.2.1-beta.exe` e lo allega a una pre-release.
 
 In locale: Python 3.10+ con tkinter, `pip install -r requirements.txt websockets`, poi
 `python SDRConnectMMDecoder.py`.
