@@ -1,0 +1,394 @@
+"""Controller: collega radio -> motore DSP -> spot (radio, cluster telnet, GUI)."""
+import threading
+import time
+from .bands import BAND_ORDER, all_ranges, describe_ranges, pan_center_for, band_of, active_plan
+from .dxcc import Dxcc
+from .flexapi import FlexRadio, IQReceiver
+from .dsp import SkimmerEngine
+from .logbook import WorkedDB
+from .spots import SpotManager, ClusterServer
+
+BANDS = {b: None for b in BAND_ORDER}      # elenco bande per la GUI
+
+
+def _flex_mode(m):
+    if m.startswith("RTTY"):
+        return "RTTY"
+    return m.replace(" ", "") if m else "CW"
+
+
+class Controller:
+    def __init__(self, cfg, log, on_spot, dxcc=None, worked=None, master=None, on_remove=None):
+        self.cfg, self.log, self.on_spot = cfg, log, on_spot
+        self.on_remove = on_remove
+        self._pan_logged = 0.0
+        self._pan_hold = (0.0, 0.0)      # (centro richiesto, scadenza): ignora stati vecchi della radio
+        self.last_freq = {}              # banda -> ultima frequenza sintonizzata (kHz)
+        self.dxcc = dxcc if dxcc is not None else Dxcc()
+        self.worked = worked if worked is not None else WorkedDB(path=None)
+        self.range_note = ""
+        self.ranges = []
+        self.radio = self.rx = self.engine = self.cluster = None
+        self.pan_id = None
+        self.stream_id = None
+        self.spots = SpotManager(cfg, self._spot, self.dxcc, self.worked, self._touch, master, self._unspot)
+        self.n_spots = 0
+        self.warmup = 3.0
+
+    @property
+    def connected(self):
+        return bool(self.radio and self.radio.alive)
+
+    # ------------------------------------------------------------------
+    def connect(self, ip):
+        cfg, log = self.cfg, self.log
+        self.disconnect()
+        radio = FlexRadio(ip, log)
+        radio.on_pan = self._on_pan
+        radio.on_slice = self._on_slice
+        radio.connect()
+        self.radio = radio
+        log(f"Connesso a {ip} (SmartSDR API v{radio.version})")
+        radio.command("client program FlexCWSkimmer")
+        radio.command("sub pan all")
+        radio.command("sub slice all")
+        self._wait_pans(3.0)
+        if not radio.pans:
+            log("Nessun panadapter: provo a crearne uno")
+            try:
+                radio.command("display panafall create x=800 y=400")
+            except Exception as e:
+                log(f"Creazione panadapter fallita: {e}")
+            self._wait_pans(3.0)
+        if not radio.pans:
+            raise RuntimeError("Nessun panadapter disponibile: aprine uno in SmartSDR")
+        pid = cfg.pan_id if cfg.pan_id in radio.pans else sorted(radio.pans)[0]
+        self.pan_id = pid
+        pan = radio.pans[pid]
+        center = float(pan.get("center", "14.05")) * 1e6
+        fs = int(cfg.rate)
+
+        self.engine = SkimmerEngine(fs, center, cfg, self.spots.on_word)
+        self.engine.on_info = self.log
+        self._pan_logged = center
+        self.update_ranges()
+        self.engine.start()
+        threading.Thread(target=self._poll_pan, args=(radio,), daemon=True).start()
+        rx = IQReceiver(self._on_iq, warmup=self.warmup, endian=cfg.iq_endian)
+        rx.on_restart = lambda: self.engine and self.engine.flush()
+        rx.start()
+        self.rx = rx
+        ch, port, lip = cfg.iq_channel, rx.port, radio.local_ip
+        self._cmd("sub dax_iq all")
+        self._cmd(f"client udpport {port}")
+        sid, created = None, False
+        for v in (f"stream create type=dax_iq daxiq_channel={ch} pan={pid} ip={lip} port={port}",
+                  f"stream create type=dax_iq daxiq_channel={ch} ip={lip} port={port}",
+                  f"stream create type=dax_iq daxiq_channel={ch}"):
+            st, msg = self._cmd(v)
+            if st != 0:
+                continue
+            created = True
+            sid = self._parse_sid(msg) or self._wait_stream(ch, 2.5)
+            break
+        if not created:
+            raise RuntimeError("Creazione stream DAX IQ rifiutata dalla radio (vedi log)")
+        if sid is None:
+            log("ID dello stream non comunicato dalla radio: accetto qualsiasi pacchetto IQ")
+        self.stream_id = sid
+        rx.stream_id = sid
+        # associa il canale DAX IQ al panadapter e imposta la velocita' (kHz)
+        self._cmd(f"display pan set {pid} daxiq_channel={ch}")
+        ok = False
+        if sid is not None:
+            st, _ = self._cmd(f"stream set 0x{sid:X} daxiq_rate={fs // 1000}")
+            ok = st == 0
+        if not ok:
+            self._cmd(f"dax iq set {ch} pan={pid} rate={fs}")
+        sidtxt = f"0x{sid:X}" if sid is not None else "?"
+        log(f"Stream DAX IQ {sidtxt}: pan {pid}, {fs} Hz, centro {center/1e6:.4f} MHz")
+        threading.Timer(6.0, self._watchdog_iq).start()
+        threading.Timer(15.0, self._watchdog_iq, args=(False,)).start()
+        threading.Timer(20.0, self._watchdog_dsp).start()
+        if cfg.telnet_port:
+            try:
+                self.cluster = ClusterServer(cfg.telnet_port, cfg.my_call, log)
+                self.cluster.start()
+            except OSError as e:
+                log(f"Cluster telnet non avviato: {e}")
+
+    @staticmethod
+    def _parse_sid(msg):
+        try:
+            return int(msg.strip().split()[0], 16) if msg and msg.strip() else None
+        except ValueError:
+            return None
+
+    def _wait_stream(self, ch, timeout):
+        """Se la risposta non contiene l'ID, lo ricava dal messaggio di stato dello stream."""
+        t0 = time.time()
+        while time.time() - t0 < timeout and self.radio:
+            for sid, d in list(self.radio.streams.items()):
+                if d.get("type") == "dax_iq" and d.get("daxiq_channel") == str(ch):
+                    try:
+                        return int(sid, 16)
+                    except ValueError:
+                        pass
+            time.sleep(0.1)
+        return None
+
+    def _watchdog_iq(self, first=True):
+        rx = self.rx
+        if not rx or not self.connected:
+            return
+        if rx.pkts > 0:
+            rms = (rx.sumsq / rx.tot) ** 0.5 if rx.tot else 0.0
+            nzp = 100.0 * rx.nz / rx.tot if rx.tot else 0.0
+            self.log(f"Diagnostica: flusso IQ: {rx.pkts} pacchetti ({rx.lost} persi), "
+                     f"campioni non nulli {nzp:.1f}%, RMS {rms:.3g}, max {rx.maxabs:.3g}, "
+                     f"non finiti {rx.bad}; scartati: {rx.warm_dropped} all'avvio, {rx.wrong_cc} di altro tipo; "
+                     f"class 0x{(rx.cc_lock or 0):04X}; formato float {({'be': 'big-endian', 'le': 'little-endian'}).get(rx.fmt, 'non ancora deciso')}")
+            f = rx.first
+            if first and f:
+                self.log(f"Diagnostica: primo pacchetto: tipo {f['ptype']}, class 0x{(f['cc'] or 0):04X}, "
+                         f"{f['total']} byte (payload {f['plen']} = {f['plen'] // 8} campioni IQ)")
+                self.log("Diagnostica: header " + f["head"])
+                self.log("Diagnostica: primi valori big-endian " +
+                         " ".join(f"{v:.3g}" for v in f["be"]))
+                self.log("Diagnostica: primi valori little-endian " +
+                         " ".join(f"{v:.3g}" for v in f["le"]))
+        elif rx.unmatched:
+            self.log(f"Diagnostica: arrivano pacchetti con ID stream diverso da quello atteso: "
+                     f"{', '.join('0x%X' % k for k in rx.seen)}. Riconnetti per riprovare.")
+        else:
+            self.log("Diagnostica: NESSUN pacchetto IQ ricevuto. Controlla il firewall di "
+                     "Windows (UDP in ingresso per FlexCWSkimmer.exe), che DAX IQ sia abilitato "
+                     "e che PC e radio siano sulla stessa rete.")
+
+    def _watchdog_dsp(self):
+        eng = self.engine
+        if not eng or not self.connected:
+            return
+        d = eng.debug()
+        if d is None or d.get("peak_db") is None:
+            self.log("Diagnostica: il motore non ha ancora elaborato campioni")
+            return
+        self.log(f"Diagnostica: blocchi elaborati {d['blocks']}, canali CW {d['channels']}, "
+                 f"picco {d['peak_db']:.0f} dB sul rumore")
+
+    def _cmd(self, cmd):
+        try:
+            st, msg = self.radio.command(cmd)
+        except Exception as e:
+            self.log(f"[{cmd}] -> {e}")
+            return -1, ""
+        self.log(f"[{cmd}] -> {st:08X} {msg}")
+        return st, msg
+
+    def _wait_pans(self, t):
+        t0 = time.time()
+        while not self.radio.pans and time.time() - t0 < t:
+            time.sleep(0.1)
+
+    def disconnect(self):
+        if self.radio and self.radio.alive and self.stream_id:
+            try:
+                self.radio.command(f"stream remove 0x{self.stream_id:X}", timeout=2)
+            except Exception:
+                pass
+        for o in (self.rx, self.engine, self.cluster, self.radio):
+            try:
+                if o:
+                    (o.close if o is self.radio else o.stop)()
+            except Exception:
+                pass
+        self.radio = self.rx = self.engine = self.cluster = None
+        self.stream_id = None
+
+    # ------------------------------------------------------------------
+    def _on_iq(self, iq):
+        if self.engine:
+            self.engine.feed(iq)
+
+    def _on_pan(self, pid, d):
+        if pid == self.pan_id and self.engine and "center" in d:
+            try:
+                c = float(d["center"]) * 1e6
+            except ValueError:
+                return
+            hc, until = self._pan_hold
+            if time.time() < until and abs(c - hc) > 1000.0:
+                return              # stato precedente al cambio banda appena richiesto: lo ignora
+            if abs(c - self._pan_logged) > 500.0:
+                self._pan_logged = c
+                self.log(f"Panadapter {pid}: centro {c / 1e6:.4f} MHz, larghezza {d.get('bandwidth', '?')} MHz")
+            self.engine.center_pending = c
+            self.update_ranges()
+
+    def _poll_pan(self, radio):
+        """Richiede periodicamente lo stato dei panadapter: cosi' il cambio banda fatto dalla radio
+        (o da AetherSDR) viene seguito anche se la radio non invia l'aggiornamento spontaneamente."""
+        while self.radio is radio and radio.alive:
+            time.sleep(2.0)
+            try:
+                radio.send("sub pan all")
+            except Exception:
+                return
+
+    def _on_slice(self):
+        if self.cfg.decode_mode == "slice":
+            self.update_ranges()
+
+    # --------------------------------------------------- finestre di decodifica
+    def slice_freqs_hz(self):
+        """Frequenze (Hz) degli slice sul nostro panadapter; se ce ne sono di attivi, solo quelli."""
+        if not self.radio:
+            return []
+        act, allf = [], []
+        for d in list(self.radio.slices.values()):
+            if d.get("in_use") == "0" or "RF_frequency" not in d:
+                continue
+            if self.pan_id and d.get("pan") not in (None, self.pan_id):
+                continue
+            try:
+                f = float(d["RF_frequency"]) * 1e6
+            except ValueError:
+                continue
+            allf.append(f)
+            if d.get("active") == "1":
+                act.append(f)
+        return act or allf
+
+    def update_ranges(self):
+        """Ricalcola le finestre di decodifica (sempre dentro il bandplan) e le applica al motore."""
+        eng = self.engine
+        if not eng:
+            return
+        center = getattr(eng, "center_pending", eng.center)
+        cw, dig, note = all_ranges(self.cfg, center, eng.fs, self.slice_freqs_hz())
+        ranges = sorted(cw + dig)
+        key = (cw, dig)
+        changed = key != getattr(self, "_rkey", None) or abs(center - eng.center) > 1.0
+        self._rkey = key
+        eng.center_pending = center
+        eng.set_center(center, cw, dig)
+        self.ranges, self.range_note = ranges, note
+        if changed:
+            txt = "CW " + describe_ranges(cw)
+            if dig:
+                txt += " | RTTY/PSK " + describe_ranges(dig)
+            self.log("Decodifica: " + txt + (f" ({note})" if note else ""))
+
+    def apply_config(self):
+        """Da chiamare dopo aver cambiato le impostazioni di bandplan/decodifica."""
+        self.update_ranges()
+
+    # ------------------------------------------------------------ azioni radio
+    def go_band(self, name):
+        plan = active_plan(self.cfg)
+        if not self.connected or name not in plan:
+            return
+        center = pan_center_for(name, plan, self.cfg.rate)
+        bw = self.cfg.rate / 1e6
+        for kind in ("pan", "panafall"):
+            st, _ = self._cmd(f"display {kind} set {self.pan_id} center={center / 1e6:.6f} bandwidth={bw:.6f}")
+            if st == 0:
+                # la radio ha accettato: segui subito il nuovo centro (lo stato successivo lo confermera' o correggera')
+                self._pan_hold = (center, time.time() + 2.0)
+                self._pan_logged = center
+                if self.engine:
+                    self.engine.center_pending = center
+                    self.update_ranges()
+                if self.cfg.band_moves_slice:
+                    self._slice_to_band(name)
+                return
+
+    def _slice_to_band(self, name):
+        """Cambiando banda sposta anche lo slice attivo: ultima frequenza usata su quella banda,
+        altrimenti l'inizio della banda (+10 kHz, dentro il bandplan)."""
+        lo, hi = active_plan(self.cfg)[name]
+        f = self.last_freq.get(name) or min(lo + 10.0, 0.5 * (lo + hi))
+        if self.radio and any(d.get("in_use") != "0" for d in list(self.radio.slices.values())):
+            self.tune(f)
+        else:
+            self.log("Cambio banda: nessuno slice da spostare")
+
+    def tune(self, freq_khz):
+        """Sintonizza uno slice sulla frequenza (kHz), solo se dentro il bandplan."""
+        from .bands import in_plan
+        if not self.connected:
+            return False
+        if not (in_plan(freq_khz, self.cfg.bandplan) or in_plan(freq_khz, self.cfg.bandplan_dig)):
+            self.log(f"Sintonia rifiutata: {freq_khz:.1f} kHz e' fuori dal bandplan")
+            return False
+        cands = [(i, d) for i, d in self.radio.slices.items()
+                 if d.get("in_use") != "0" and (not self.pan_id or d.get("pan") in (None, self.pan_id))]
+        if not cands:
+            self.log("Nessuno slice disponibile da sintonizzare: apri uno slice in AetherSDR/SmartSDR")
+            return False
+        cands.sort(key=lambda x: x[1].get("active") != "1")      # prima lo slice attivo
+        idx = cands[0][0]
+        b = band_of(freq_khz, self.cfg.bandplan) or band_of(freq_khz, self.cfg.bandplan_dig)
+        if b:
+            self.last_freq[b] = freq_khz
+        st, _ = self._cmd(f"slice tune {idx} {freq_khz / 1000.0:.6f}")
+        return st == 0
+
+    def _spot(self, sp):
+        self.n_spots += 1
+        self.on_spot(sp)
+        if self.cluster:
+            self.cluster.broadcast(sp)
+        self._radio_spot(sp)
+
+    def clear_spots(self):
+        """Cancella tutti gli spot e azzera timer e memoria anti-duplicati (anche sulla radio)."""
+        self.spots.seen.clear()
+        eng = self.engine
+        if eng:
+            with eng.lock:
+                for ch in eng.channels.values():
+                    ch.votes = {}
+                    ch.call = ""
+                    ch.ctx_calls = set()
+        if self.connected:
+            try:
+                self.radio.send("spot clear")
+            except Exception as e:
+                self.log(f"Cancellazione spot sulla radio fallita: {e}")
+
+    def _unspot(self, sp, winner):
+        """Un call simile e piu' ripetuto ha vinto: ritira lo spot da elenco, cluster e radio."""
+        self.log(f"Verifica call: {sp['call']} scartato, consolidato {winner}")
+        if self.on_remove:
+            self.on_remove(sp)
+        ev = sp.get("_ev")
+        if ev and self.connected and ev[0].is_set() and ev[1] == 0 and str(ev[2]).strip().isdigit():
+            try:
+                self.radio.send(f"spot remove {int(str(ev[2]).strip())}")
+            except Exception:
+                pass
+
+    def _touch(self, sp):
+        """Nominativo gia' spottato ricevuto di nuovo: rinnova lo spot sulla radio (al massimo ogni 60 s)."""
+        now = sp["heard"]
+        if now - sp.get("_sent", 0) >= 60:
+            self._radio_spot(sp)
+
+    def _radio_spot(self, sp):
+        if self.cfg.spot_to_radio and self.connected:
+            sp["_sent"] = sp["heard"]
+            f = lambda s: s.replace(" ", "\x7f")
+            life = self.cfg.spot_max_age * 60 if self.cfg.spot_max_age > 0 else self.cfg.spot_lifetime
+            try:
+                sp["_ev"] = self.radio.send(
+                    f"spot add rx_freq={sp['freq_khz']/1000:.6f} callsign={sp['call']} mode={_flex_mode(sp.get('mode', 'CW'))} "
+                    f"source=FlexCWSkimmer spotter_callsign={f(self.cfg.my_call)} "
+                    f"comment={f('%d dB %d %s' % (sp['snr'], sp['wpm'], 'WPM' if sp.get('mode', 'CW') == 'CW' else 'Bd'))} "
+                    f"timestamp={int(sp['heard'])} lifetime_seconds={life}")
+            except Exception as e:
+                self.log(f"Invio spot fallito: {e}")
+
+    def stats(self):
+        r = self.rx
+        return dict(pkts=r.pkts if r else 0, lost=r.lost if r else 0, spots=self.n_spots)
