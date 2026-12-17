@@ -409,11 +409,13 @@ class SpectrumView(ttk.Frame):
             k = a0 + int(np.argmin(y[a0:a1]))                 # picco = y minimo (in alto) vicino alla frequenza
             ypk = float(y[k])
             ty = max(ypk - 7.0, top + 9.0)                    # punta del triangolo appena sopra il picco
-            cv.create_polygon(x - 5, ty - 9, x + 5, ty - 9, x, ty, outline="#ffffff", fill="", width=1)
+            ok = bool(c.get("call")) or (len(c.get("text", "").strip()) >= 8 and c.get("good", 0) >= 0.7)
+            col = GOOD if ok else "#ffffff"                   # verde = call o testo decodificato bene
+            cv.create_polygon(x - 5, ty - 9, x + 5, ty - 9, x, ty, outline=col, fill="", width=1)
             if x - last_x >= 40:                              # evita testi sovrapposti tra canali vicini
                 last_x = x
                 lvl = float(cols[k]) + off
-                cv.create_text(x, ty - 11, text=f"{lvl:.0f}", fill="#ffffff", font=FONT_S, anchor="s")
+                cv.create_text(x, ty - 11, text=f"{lvl:.0f}", fill=col, font=FONT_S, anchor="s")
             self.wf.delete(f"m{c['id']}")
         vf = self.vfo_hz
         if vf is not None and lo <= vf <= hi:
