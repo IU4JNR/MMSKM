@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag della release (es. sdrconnect-v1.3): se non esiste viene creata e il Setup.exe viene allegato. Vuoto = solo artefatto."
+        description: "Tag della release (es. sdrconnect-v1.4): se non esiste viene creata e il Setup.exe viene allegato. Vuoto = solo artefatto."
         required: false
-        default: "sdrconnect-v1.3"
+        default: "sdrconnect-v1.4"
 
 permissions:
   contents: write
@@ -73,5 +73,5 @@ jobs:
         run: |
           $f = Get-ChildItem dist/SDRConnectMMDecoder-Setup-*.exe | Select-Object -First 1
           gh release view $env:TAG *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create $env:TAG --target $env:GITHUB_SHA --title "SDRconnect v1.3" --notes "SDRconnect v1.3 (SDR Connect MM decoder) - installer per Windows 10/11 (x64). Per SDRconnect 1.0.6+ (WebSocket API)." }
+          if ($LASTEXITCODE -ne 0) { gh release create $env:TAG --target $env:GITHUB_SHA --title "SDRConnect MM Decoder V1.4" --notes "SDRConnect MM Decoder V1.4 - installer per Windows 10/11 (x64). Per SDRconnect 1.0.6+ (WebSocket API)." }
           gh release upload $env:TAG $f.FullName --clobber
