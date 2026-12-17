@@ -1412,14 +1412,16 @@ class App(tk.Tk):
         self._update_band_buttons()
 
     HF_MODES = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63")
+    ALL_MODES = HF_MODES + ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet")
 
-    def _auto_modes(self, name):
-        """Bande HF (160-10 m) e GEN HF: abilita CW, RTTY, PACTOR, AMTOR/SITOR, PSK31, PSK63.
-        V/U/SHF: abilita Packet."""
-        keys = ("mode_packet",) if name == "V/U/SHF" else self.HF_MODES
-        for k in keys:
-            setattr(self.cfg, k, True)
-            self.mv[k].set(True)
+    def _set_modes(self, on_keys):
+        """Abilita esattamente i modi indicati (gli altri vengono disattivati) e aggiorna menu Modi e motore."""
+        on = set(on_keys)
+        for k in self.ALL_MODES:
+            setattr(self.cfg, k, k in on)
+            self.mv[k].set(k in on)
+        self.cfg.mode_auto = False
+        self.auto_var.set(False)
         self.cfg.save()
         self._modes_label()
         if self.ctl.engine:
@@ -1427,15 +1429,17 @@ class App(tk.Tk):
                 for cid in [i for i, ch in self.ctl.engine.channels.items() if ch.mode != "CW"]:
                     self.ctl.engine.channels.pop(cid)
 
+    def _auto_modes(self, name):
+        """Bande HF (160-10 m) e GEN HF: solo CW, RTTY, PACTOR, AMTOR/SITOR, PSK31, PSK63.
+        V/U/SHF: solo Packet."""
+        self._set_modes(("mode_packet",) if name == "V/U/SHF" else self.HF_MODES)
+
     def _wide_mode(self, name, key):
         """Pulsanti ACARS / VDL2 / RDS: attivano il decoder e portano SDRconnect sul preset (AM / AM / WFM).
         I decoder si disattivano dal menu Modi."""
         c = self.cfg
         self._sel = name
-        setattr(c, key, True)
-        self.mv[key].set(True)
-        c.save()
-        self._modes_label()
+        self._set_modes((key,))                     # ACARS / VDL2 / RDS: solo il decoder scelto
         if self.ctl.connected:
             threading.Thread(target=self.ctl.preset_wide, args=(name,), daemon=True).start()
         else:
