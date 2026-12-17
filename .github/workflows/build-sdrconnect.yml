@@ -1,4 +1,4 @@
-name: Build SDR Connect MM decoder (beta)
+name: Build SDR Connect MM decoder
 
 on:
   push:
@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag della release (es. sdrconnect-v1.2.1-beta): se non esiste viene creata (pre-release) e il Setup.exe viene allegato. Vuoto = solo artefatto."
+        description: "Tag della release (es. sdrconnect-v1.3): se non esiste viene creata e il Setup.exe viene allegato. Vuoto = solo artefatto."
         required: false
-        default: "sdrconnect-v1.2.1-beta"
+        default: "sdrconnect-v1.3"
 
 permissions:
   contents: write
@@ -71,5 +71,5 @@ jobs:
         run: |
           $f = Get-ChildItem dist/SDRConnectMMDecoder-Setup-*.exe | Select-Object -First 1
           gh release view $env:TAG *> $null
-          if ($LASTEXITCODE -ne 0) { gh release create $env:TAG --target $env:GITHUB_SHA --prerelease --title "SDR Connect MM decoder 1.2.1 beta" --notes "SDR Connect MM decoder 1.2.1 beta - installer per Windows 10/11 (x64). Versione beta per SDRconnect 1.0.6+ (WebSocket API), non ancora provata con un RSP reale." }
+          if ($LASTEXITCODE -ne 0) { gh release create $env:TAG --target $env:GITHUB_SHA --title "SDRconnect v1.3" --notes "SDRconnect v1.3 (SDR Connect MM decoder) - installer per Windows 10/11 (x64). Per SDRconnect 1.0.6+ (WebSocket API)." }
           gh release upload $env:TAG $f.FullName --clobber
