@@ -934,6 +934,12 @@ class App(tk.Tk):
                            command=lambda n=name: self._band(n))
             b.pack(side="left", padx=1)
             self.band_btns[name] = b
+        self.wide_btns = {}
+        for name, key in (("ACARS", "mode_acars"), ("RDS", "mode_rds")):
+            b = ttk.Button(bar, text=name, style="Band.TButton", width=6,
+                           command=lambda n=name, k=key: self._wide_mode(n, k))
+            b.pack(side="left", padx=(8 if name == "ACARS" else 1, 1))
+            self.wide_btns[key] = b
         ttk.Label(bar, text="  Decodifica").pack(side="left", padx=(14, 4))
         self.mode_var = tk.StringVar(value=MODE_LABELS[self.cfg.decode_mode])
         cb = ttk.Combobox(bar, textvariable=self.mode_var, state="readonly", width=12,
@@ -1383,7 +1389,33 @@ class App(tk.Tk):
             self.cfg.wide_band = name
             self._update_band_buttons()
 
+    def _wide_mode(self, name, key):
+        """Pulsanti ACARS / RDS: attivano il decoder e portano SDRconnect a 131.725 MHz AM / 100 MHz WFM."""
+        c = self.cfg
+        # primo clic: attiva e porta il ricevitore sul preset (anche se il modo era gia' attivo di default);
+        # secondo clic sullo stesso pulsante: disattiva il decoder
+        on = not (getattr(c, key) and getattr(self, "_preset_kind", None) == name)
+        self._preset_kind = name if on else None
+        setattr(c, key, on)
+        self.mv[key].set(on)
+        if not on and not (c.mode_cw or c.mode_rtty or c.mode_psk31 or c.mode_psk63 or c.mode_amtor
+                           or c.mode_pactor or c.mode_auto or c.mode_acars or c.mode_rds):
+            c.mode_cw = True
+            self.mv["mode_cw"].set(True)
+        c.save()
+        self._modes_label()
+        if self.ctl.connected:
+            if on:
+                threading.Thread(target=self.ctl.preset_wide, args=(name,), daemon=True).start()
+            else:
+                self.ctl.apply_config()
+        elif on:
+            c.wide_band = "V/U/SHF"
+        self._update_band_buttons()
+
     def _update_band_buttons(self):
+        for k, b in getattr(self, "wide_btns", {}).items():
+            b.configure(style="BandGreen.TButton" if getattr(self.cfg, k) else "Band.TButton")
         cur = None
         if self.ctl.engine:
             from .bands import band_of

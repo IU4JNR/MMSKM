@@ -41,13 +41,14 @@ class Config:
 
     # --- modi di decodifica ---
     mode_cw: bool = True
-    mode_rtty: bool = False
-    mode_psk31: bool = False
-    mode_psk63: bool = False
-    mode_amtor: bool = False                 # AMTOR / SITOR (FEC e ARQ)
-    mode_pactor: bool = False                # PACTOR-I
-    mode_acars: bool = False                 # ACARS (VHF aeronautico, AM + MSK 2400)
-    mode_rds: bool = False                   # RDS sulla Wide FM (87.5-108 MHz)
+    mode_rtty: bool = True
+    mode_psk31: bool = True
+    mode_psk63: bool = True
+    mode_amtor: bool = True                 # AMTOR / SITOR (FEC e ARQ)
+    mode_pactor: bool = True                # PACTOR-I
+    mode_acars: bool = True                 # ACARS (VHF aeronautico, AM + MSK 2400)
+    mode_rds: bool = True                   # RDS sulla Wide FM (87.5-108 MHz)
+    modes_v: int = 1                         # 1 = dalla 1.2.1 tutti i modi attivi di default
     mode_auto: bool = False                  # riconoscimento automatico del modo (prova tutto)
     rtty_baud: str = "auto"                  # auto / 45.45 / 50 / 75 / 100
     rtty_reverse: bool = False               # scambia mark e space
@@ -117,6 +118,10 @@ class Config:
                     setattr(c, fl.name, type(cur)(d[fl.name]))
             except Exception:
                 pass
+        if int(d.get("modes_v", 0) or 0) < 1:          # configurazione precedente: attiva tutti i modi una volta
+            for k in ("cw", "rtty", "psk31", "psk63", "amtor", "pactor", "acars", "rds"):
+                setattr(c, "mode_" + k, True)
+            c.modes_v = 1
         c.sanitize()
         return c
 

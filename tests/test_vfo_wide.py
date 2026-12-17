@@ -102,7 +102,34 @@ def test_controller_wide_multi_rds():
     assert all(got.values()), got
 
 
-TESTS = [test_ddc_translates_and_rejects_alias, test_wide_spectrum_span, test_controller_wide_multi_rds]
+def test_preset_buttons():
+    from test_sdrconnect import FakeSdrConnect
+    R = 1_200_000
+    fake = FakeSdrConnect(rate=R, center=14_050_000, secs=12)
+    cfg = Config()
+    cfg.telnet_port = 0
+    ctl = SdrConnectController(cfg, lambda m: None, lambda s: None)
+    ctl.wait_s = 1.0
+    ctl.connect(f"127.0.0.1:{fake.port}")
+    t0 = time.time()
+    while time.time() - t0 < 15 and ctl.engine is None:
+        time.sleep(0.2)
+    assert ctl.preset_wide("ACARS")
+    assert ctl.tune(131_900.0)                      # cambio frequenza: il modo non viene piu' toccato
+    assert ctl.preset_wide("RDS")
+    assert ctl.tune(101_500.0)
+    time.sleep(0.5)
+    ctl.disconnect()
+    sets = [(c["property"], c["value"]) for c in list(fake.cmds) if c["event_type"] == "set_property"]
+    print(sets)
+    modes = [v for p, v in sets if p == "demodulator"]
+    assert modes == ["AM", "WFM"], modes
+    assert ("device_center_frequency", "131725000") in sets and ("device_vfo_frequency", "131900000") in sets
+    assert ("device_center_frequency", "100000000") in sets and ("device_vfo_frequency", "101500000") in sets
+    assert cfg.wide_band == "V/U/SHF"
+
+
+TESTS = [test_preset_buttons, test_ddc_translates_and_rejects_alias, test_wide_spectrum_span, test_controller_wide_multi_rds]
 if __name__ == "__main__":
     for t in TESTS:
         t0 = time.time()

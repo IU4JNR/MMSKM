@@ -43,6 +43,11 @@ BANDE GEN HF E V/U/SHF, CURSORE VFO
 - Sul waterfall e sullo spettro una linea rosa mostra il cursore (VFO) di SDRconnect con la frequenza esatta, es. 14060.000 kHz.
 
 ACARS E RDS (Wide FM)
+- Accanto a V/U/SHF ci sono i pulsanti ACARS e RDS (verdi se il decoder e' attivo). ACARS porta SDRconnect a 131.725 MHz in AM;
+  RDS a 100 MHz in WFM. Dopo il preset il modo non viene piu' cambiato: puoi spostare la frequenza liberamente.
+  Un secondo clic sullo stesso pulsante disattiva il decoder.
+- Dalla 1.2.1 tutti i modi (CW, RTTY, PSK31/63, AMTOR, PACTOR, ACARS, RDS) sono attivi di default; la prima volta che si
+  avvia la nuova versione le impostazioni vecchie vengono portate a "tutti attivi" (poi si possono disattivare dal menu Modi).
 - Si attivano dal menu Modi (o Impostazioni > RTTY / PSK). I risultati sono nella scheda "ACARS / RDS".
 - RDS: scegli V/U/SHF e sintonizza SDRconnect (VFO) su una stazione FM (87.5-108 MHz, griglia 100 kHz). Con un flusso IQ largo
   (da 0,6 MHz in su, es. 2 o 10 MHz) la decodifica segue il VFO ovunque nella banda IQ: spostando il cursore da una stazione

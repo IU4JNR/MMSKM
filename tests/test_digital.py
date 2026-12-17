@@ -132,7 +132,8 @@ def _cfg(**kw):
     c = Config()
     c.min_spot_snr = 3.0
     c.spot_to_radio = False
-    c.mode_cw = False
+    for k in ("cw", "rtty", "psk31", "psk63", "amtor", "pactor", "acars", "rds"):
+        setattr(c, "mode_" + k, False)               # i test scelgono i modi (di default sono tutti attivi)
     for k, v in kw.items():
         setattr(c, k, v)
     return c
@@ -185,6 +186,9 @@ def test_config_and_ranges_and_adif():
     from flexcw.bands import all_ranges, active_plan, DEFAULT_DIGITAL_PLAN
     from flexcw.logbook import export_adif
     c = Config()
+    assert all(getattr(c, "mode_" + k) for k in ("cw", "rtty", "psk31", "psk63", "amtor", "pactor", "acars", "rds"))
+    for k in ("rtty", "psk31", "psk63", "amtor", "pactor", "acars", "rds"):      # dalla 1.2.1 sono tutti attivi
+        setattr(c, "mode_" + k, False)
     assert c.mode_cw and not c.mode_rtty and c.bandplan_dig["20m"] == [14070.0, 14099.0]
     cw, dig, _ = all_ranges(c, 14_050_000, 192000)
     assert cw and not dig                       # solo CW di default

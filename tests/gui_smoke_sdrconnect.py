@@ -71,6 +71,18 @@ except Exception as e:
     print("screenshot non disponibile:", e)
 app._settings(); app.update(); app._dlg.destroy()
 app._help(); app.update()
+# pulsanti ACARS / RDS accanto a V/U/SHF
+assert set(app.wide_btns) == {"mode_acars", "mode_rds"}
+app.cfg.mode_acars = False
+app._wide_mode("ACARS", "mode_acars")
+app.update()
+app._update_band_buttons()
+assert app.cfg.mode_acars and str(app.wide_btns["mode_acars"].cget("style")) == "BandGreen.TButton"
+app._wide_mode("ACARS", "mode_acars")
+app._update_band_buttons()
+assert not app.cfg.mode_acars and str(app.wide_btns["mode_acars"].cget("style")) == "Band.TButton"
+print("pulsanti ACARS/RDS OK")
 app._toggle(); app.update()
 app.destroy()
 print("OK")
+
