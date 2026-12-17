@@ -428,10 +428,10 @@ class SpectrumView(ttk.Frame):
             if not (lo <= f_hz <= hi):
                 continue
             x = self._x(f_hz)
-            cv.create_line(x, bot - 10, x, bot, fill="#4cc9f0")
+            cv.create_line(x, bot - 10, x, bot, fill=GOOD)
             if x - last_x >= 56:
                 last_x = x
-                cv.create_text(x + 2, bot - 22, text=call, fill="#4cc9f0", font=FONT_S, anchor="nw")
+                cv.create_text(x + 2, bot - 22, text=call, fill=GOOD, font=FONT_S, anchor="nw")
         if self.zoom:
             fl, fh = self.full
             cv.create_text(W - 6, 6, text=f"Zoom ×{(fh - fl) / (hi - lo):.1f}", fill=WARN,
