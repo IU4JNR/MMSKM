@@ -1,8 +1,8 @@
-; Inno Setup 6 - installer per SDR Connect MM decoder (1.4)
+; Inno Setup 6 - installer per SDR Connect MM decoder (1.5)
 ; Compilare DOPO PyInstaller: richiede dist\SDRConnectMMDecoder\
 
 #define MyAppName "SDR Connect MM decoder"
-#define MyAppVersion "1.4"
+#define MyAppVersion "1.5"
 #define MyAppExe "SDRConnectMMDecoder.exe"
 
 [Setup]
