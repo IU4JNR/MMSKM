@@ -1,4 +1,4 @@
-# SDR Connect MM decoder (1.51)
+# SDR Connect MM decoder (1.5)
 
 Decodificatore multimodo e skimmer per **SDRconnect** (SDRplay, 1.0.6 o successiva). Usa la **WebSocket API** di SDRconnect
 (porta 5454) per ricevere il flusso IQ e per controllare frequenza e VFO. Richiede il **Full IQ abilitato** in SDRconnect.
@@ -28,16 +28,16 @@ Il manuale completo è nel menu **Aiuto** e in `docs/`.
 
 ## Novità
 
-- **1.51**: decoder **Packet** AX.25/APRS 1200 baud (da 30 MHz); sotto i 30 MHz solo CW/RTTY/PACTOR/AMTOR/PSK, sopra solo ACARS/VDL2/RDS/Packet, con abilitazione automatica dei modi alla scelta della banda; bande radioamatoriali in lista a tendina, un solo pulsante verde (GEN HF, V/U/SHF a 144.500 MHz, ACARS, VDL2, RDS); decoder **VDL Mode 2** (D8PSK, sperimentale) con pulsante **VDL2** (136.975 MHz AM); pulsanti **ACARS** (131.725 MHz AM) e **RDS** (100 MHz WFM) accanto a V/U/SHF; tutti i modi attivi di default; in **V/U/SHF** panadapter e waterfall mostrano tutta la banda IQ di SDRconnect (es. 10 MHz) e i decoder (RDS, ACARS, CW, RTTY) seguono il cursore VFO su tutta la banda; prima: bande **GEN HF** (0-30 MHz) e **V/U/SHF** (30-2000 MHz) selezionabili e deselezionabili; decoder **RDS** (Wide FM) e **ACARS**; cursore del VFO di SDRconnect con frequenza esatta sul waterfall; **AFC** valido per CW, RTTY e PSK (casella AFC) con la deriva in Hz mostrata in "Canali attivi".
+- **1.5**: decoder **Packet** AX.25/APRS 1200 baud (da 30 MHz); sotto i 30 MHz solo CW/RTTY/PACTOR/AMTOR/PSK, sopra solo ACARS/VDL2/RDS/Packet, con abilitazione automatica dei modi alla scelta della banda; bande radioamatoriali in lista a tendina, un solo pulsante verde (GEN HF, V/U/SHF a 144.500 MHz, ACARS, VDL2, RDS); decoder **VDL Mode 2** (D8PSK, sperimentale) con pulsante **VDL2** (136.975 MHz AM); pulsanti **ACARS** (131.725 MHz AM) e **RDS** (100 MHz WFM) accanto a V/U/SHF; tutti i modi attivi di default; in **V/U/SHF** panadapter e waterfall mostrano tutta la banda IQ di SDRconnect (es. 10 MHz) e i decoder (RDS, ACARS, CW, RTTY) seguono il cursore VFO su tutta la banda; prima: bande **GEN HF** (0-30 MHz) e **V/U/SHF** (30-2000 MHz) selezionabili e deselezionabili; decoder **RDS** (Wide FM) e **ACARS**; cursore del VFO di SDRconnect con frequenza esatta sul waterfall; **AFC** valido per CW, RTTY e PSK (casella AFC) con la deriva in Hz mostrata in "Canali attivi".
 - **1.1.0 beta**: spot RBN con filtri per continente.
 - **1.0.1 beta**: avviso all'avvio sul Full IQ; disconnessione più robusta; nuova icona (sfondo bianco, sinusoide nera, MMDEC).
 - **1.0.0 beta**: prima versione per SDRconnect.
 
 ## Installer Windows
 
-Con GitHub Actions: **Actions → Build SDR Connect MM decoder → Run workflow** (tag `sdrconnect-v1.51`).
+Con GitHub Actions: **Actions → Build SDR Connect MM decoder → Run workflow** (tag `sdrconnect-v1.5`).
 Il workflow esegue i collaudi, compila con PyInstaller, crea l'installer Inno Setup
-`SDRConnectMMDecoder-Setup-1.51.exe` e lo allega alla release **SDRConnect MM Decoder V1.51**.
+`SDRConnectMMDecoder-Setup-1.5.exe` e lo allega alla release **SDRConnect MM Decoder V1.5**.
 
 In locale: Python 3.10+ con tkinter, `pip install -r requirements.txt websockets`, poi
 `python SDRConnectMMDecoder.py`.
