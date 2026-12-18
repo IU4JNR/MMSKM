@@ -462,9 +462,6 @@ class SpectrumView(ttk.Frame):
             fl, fh = self.full
             cv.create_text(W - 6, 6, text=f"Zoom ×{(fh - fl) / (hi - lo):.1f}", fill=WARN,
                            font=FONT_S, anchor="ne")
-        if snap["ranges"] is not None and not snap["ranges"] and snap["center"] < 30e6:     # da 30 MHz in su nessuna scritta
-            cv.create_text(W / 2, H / 2, text="Fuori bandplan: nessuna decodifica", fill=WARN,
-                           font=("Segoe UI", 12))
 
 
 # ============================================== finestra di decodifica flottante

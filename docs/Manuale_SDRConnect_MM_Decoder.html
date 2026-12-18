@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>SDRConnect MM Decoder 1.9.1 - Manuale</title>
+<title>SDRConnect MM Decoder 1.9.2 - Manuale</title>
 <style>
 :root{--ink:#1b2430;--mut:#5b6877;--line:#d9e0e8;--acc:#1f6feb}
 *{box-sizing:border-box}
@@ -42,7 +42,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <header class="cover">
 <h1>SDRConnect MM Decoder</h1>
 <p>Skimmer multimodo per SDRconnect (SDRplay): CW, RTTY, PSK, AMTOR/NAVTEX, PACTOR, WSPR, ACARS, VDL2, RDS e Packet (VHF e HF)</p>
-<span class="ver">Manuale · versione 1.9.1</span>
+<span class="ver">Manuale · versione 1.9.2</span>
 </header>
 
 <div class="tip box"><b class="t">Software gratuito · donazione volontaria</b>
@@ -262,12 +262,13 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <div class="warn box"><b class="t">«NESSUN dato IQ ricevuto»</b><p>Avvia il dispositivo in SDRconnect (Start) e controlla che la WebSocket API sia attiva (porta 5454).</p></div>
 <div class="warn box"><b class="t">«Elaborazione in ritardo… scartati X milioni di campioni»</b><p>Il PC non regge la banda IQ scelta. Riduci la banda IQ in SDRconnect; i pulsanti delle bande radioamatoriali usano già 125 kS/s.</p></div>
 <div class="tip box"><b class="t">Segnali forti ma niente decodifica</b><p>Prova un filtro diverso nella barra (più largo se il segnale deriva), controlla che il modo sia abilitato nel menu Modi e che il segnale sia dentro il bandplan. Copia il Log se il problema resta: il colore del triangolino dice se il canale esiste (bianco) o è decodificato (verde).</p></div>
-<div class="tip box"><b class="t">«Fuori bandplan: nessuna decodifica»</b><p>Compare sotto i 30 MHz quando la frequenza è fuori dalle zone del bandplan: scegli GEN HF oppure cambia il menu Decodifica.</p></div>
+<div class="tip box"><b class="t">Nessun nominativo fuori dal bandplan</b><p>Sotto i 30 MHz la decodifica avviene solo nelle zone del bandplan (il panadapter non mostra più alcuna scritta): scegli GEN HF oppure cambia il menu Decodifica per decodificare altrove.</p></div>
 <div class="note box"><b class="t">Nota · aggiornamento</b><p>Dopo ogni nuova versione ricompila o reinstalla l'exe: una versione vecchia non ha le correzioni più recenti.</p></div>
 
 <h2 id="s14">14. Novità delle versioni</h2>
 <table>
 <tr><th>Versione</th><th>Novità</th></tr>
+<tr><td><b>1.9.2</b></td><td>Tolta la scritta «Fuori bandplan: nessuna decodifica» dal panadapter.</td></tr>
 <tr><td><b>1.9.1</b></td><td>Spot DX: Modo dopo la frequenza; nuova colonna Dir ° (azimut) dopo il Paese.</td></tr>
 <tr><td><b>1.9</b></td><td>Decodifica WSPR con menu delle bande e dial esatti e scheda dedicata; Packet HF 300 baud; NAVTEX (SITOR-B) con menu Marittimo; riconoscimento automatico del modo attivo di default; importazione del log ADIF ripristinata; guida in linea in stile Windows (sommario, indice, ricerca) e manuale PDF installato con il programma.</td></tr>
 <tr><td><b>1.8.2</b></td><td>Nominativi sul panadapter con colori in base alle decodifiche e al master; icona PayPal ufficiale.</td></tr>
