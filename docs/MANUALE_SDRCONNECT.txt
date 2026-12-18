@@ -1,6 +1,6 @@
 ATTENZIONE: serve il FULL IQ abilitato in SDRconnect (WebSocket API, porta 5454) e il dispositivo avviato (Start).
 
-SDR CONNECT MM DECODER 1.8.1 - NOTE SPECIFICHE
+SDR CONNECT MM DECODER 1.8.2 - NOTE SPECIFICHE
 (Il manuale illustrato, con note e suggerimenti, e' nella release: Manuale_SDRConnect_MM_Decoder.pdf / .html)
 ==================================================
 Questa edizione usa SDRconnect (SDRplay, versione 1.0.6 o successiva) al posto della radio FlexRadio.
@@ -103,3 +103,8 @@ TABELLE
 - Tabella Spot DX: trascina il bordo di un'intestazione per cambiare la larghezza; trascina l'intestazione su un'altra
   colonna per spostarla; tasto destro sull'intestazione per allineare l'etichetta (sinistra, centro, destra) o ripristinare.
   La bandiera compare prima del nome del paese (su Windows possono vedersi le due lettere del paese).
+
+NOMINATIVI SUL PANADAPTER
+- Verde: in banda ham, nel master e decodificato almeno 2 volte; oppure non nel master ma almeno 3 volte.
+- Bianco: in banda ham, non nel master, almeno 2 volte.
+- Fuori dalle bande ham: verde dopo 3 decodifiche. Il log ADIF non si importa piu' (resta l'esportazione).

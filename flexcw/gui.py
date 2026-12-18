@@ -13,7 +13,7 @@ import numpy as np
 from . import __version__, APP_NAME, SDRC_NAME, SDRC_VERSION
 from .rbn import RbnClient, CONTINENTS, CONT_NAMES, parse_conts, passes as rbn_passes
 from .app import Controller
-from .bands import (BAND_ORDER, MODES, MODE_LABELS, default_plan, default_dig_plan, clean_plan, describe_ranges,
+from .bands import (band_of, BAND_ORDER, MODES, MODE_LABELS, default_plan, default_dig_plan, clean_plan, describe_ranges,
                     active_plan)
 from .config import Config, SdrConfig
 from .dxcc import Dxcc
@@ -37,6 +37,9 @@ ACCENT = "#4cc2ff"
 GOOD = "#3fb950"
 WARN = "#e3b341"
 ORANGE = "#ff9f0a"
+# bande radioamatoriali HF (kHz): servono a distinguere i segnali "fuori banda" per i nominativi sul panadapter
+HAM_BANDS_KHZ = ((1810, 2000), (3500, 3800), (7000, 7200), (10100, 10150), (14000, 14350), (18068, 18168),
+                 (21000, 21450), (24890, 24990), (28000, 29700))
 BW_CHOICES = (50, 150, 250, 350, 500)    # larghezze del filtro di decodifica CW (Hz)
 VFO_COL = "#ffffff"       # testo della frequenza del VFO
 VFO_LINE = "#6a727e"      # linea sottile del VFO: bianco molto trasparente
@@ -141,6 +144,7 @@ class SpectrumView(ttk.Frame):
         super().__init__(master)
         self.on_tune, self.on_motion = on_tune, on_motion
         self.rbn_marks = []
+        self.call_label = None        # callback(canale) -> (nominativo, verde) o None
         self.vfo_band = None          # (f_basso, f_alto) Hz: larghezza di banda del modo selezionato
         self.vfo_hz = None            # frequenza esatta del cursore (VFO) di SDRconnect
         # panadapter e waterfall stanno in un pannello con separatore trascinabile
@@ -411,7 +415,7 @@ class SpectrumView(ttk.Frame):
         # marcatori dei canali decodificati: triangolino bianco vuoto sopra il picco e livello in dBm
         # (niente strisce sul panadapter)
         chans = sorted(snap["channels"], key=lambda c: c["freq"])
-        last_x = -999
+        last_x = last_cx = -999
         off = float(getattr(self, "dbm_offset", 0.0))
         for i, c in enumerate(chans):
             if not (lo <= c["freq"] <= hi):
@@ -424,7 +428,14 @@ class SpectrumView(ttk.Frame):
             ty = max(ypk - 7.0, top + 9.0)                    # punta del triangolo appena sopra il picco
             ok = bool(c.get("call")) or (len(c.get("text", "").strip()) >= 8 and c.get("good", 0) >= 0.7)
             col = GOOD if ok else "#ffffff"                   # verde = call o testo decodificato bene
+            lab = self.call_label(c) if self.call_label else None       # (nominativo, verde?) secondo le regole di conferma
+            if lab and lab[1]:
+                col = GOOD
             cv.create_polygon(x - 5, ty - 9, x + 5, ty - 9, x, ty, outline=col, fill="", width=1)
+            if lab and x - last_cx >= 70:
+                last_cx = x
+                cv.create_text(x, max(ty - 24, top + 8), text=lab[0], fill=GOOD if lab[1] else "#ffffff",
+                               font=FONT_B, anchor="s")
             if x - last_x >= 40:                              # evita testi sovrapposti tra canali vicini
                 last_x = x
                 lvl = float(cols[k]) + off
@@ -787,7 +798,6 @@ class SettingsDialog(tk.Toplevel):
         ttk.Button(f, text="Scarica cty.dat", command=self.app.download_cty).grid(row=1, column=0, sticky="w", pady=3)
         ttk.Button(f, text="Carica cty.dat da file…", command=self.app.load_cty_file).grid(
             row=1, column=1, sticky="w", padx=8)
-        ttk.Button(f, text="Importa log ADIF…", command=self.app.import_adif).grid(row=2, column=0, sticky="w", pady=3)
         ttk.Button(f, text="Azzera Paesi lavorati", command=self.app.clear_worked).grid(
             row=2, column=1, sticky="w", padx=8)
         ttk.Button(f, text="Scarica master (DTA/SCP)", command=self.app.download_master).grid(
@@ -1137,6 +1147,7 @@ class App(tk.Tk):
         self.main_pw.pack(fill="both", expand=True, padx=10, pady=(4, 0))
         self.view = SpectrumView(self.main_pw, self._tune, self._motion)
         self.view.on_context = self.open_decoder_at
+        self.view.call_label = self._call_label
         self.bottom = ttk.Frame(self.main_pw)
         self.main_pw.add(self.view, minsize=60, stretch="always")
         self.main_pw.add(self.bottom, minsize=120, stretch="always")
@@ -1174,7 +1185,6 @@ class App(tk.Tk):
         ttk.Button(flt, text="Cancella", command=self._clear_spots).pack(side="right")
         ttk.Button(flt, text="Esporta ADIF", command=lambda: self._export("adi")).pack(side="right", padx=4)
         ttk.Button(flt, text="Esporta CSV", command=lambda: self._export("csv")).pack(side="right", padx=4)
-        ttk.Button(flt, text="Importa log ADIF…", command=self.import_adif).pack(side="right", padx=4)
 
         nb = ttk.Notebook(self.bottom)
         nb.pack(fill="both", expand=True, pady=(0, 4))
@@ -1765,6 +1775,26 @@ class App(tk.Tk):
         self.sort = (col, not rev if key == col else (col in ("utc", "age", "snr", "qual", "wpm")))
         self._refresh_spots()
 
+    def _call_label(self, c):
+        """Nominativo da mostrare sul panadapter e colore, in base a quante volte e' stato decodificato:
+        in banda radioamatoriale: verde se >=2 volte e nel master, oppure >=3 volte non nel master;
+        bianco se >=2 volte non nel master. Fuori dalle bande radioamatoriali: verde se >=3 volte."""
+        calls = c.get("calls") or {}
+        if not calls:
+            return None
+        call, n = max(calls.items(), key=lambda kv: kv[1])
+        cfg, m = self.cfg, self.master_db
+        fk = c["freq"] / 1000.0
+        ham = any(lo <= fk <= hi for lo, hi in HAM_BANDS_KHZ)      # bande radioamatoriali (IARU), non solo CW/digitale
+        known = bool(m is not None and m.count and call in m)
+        if ham:
+            if known:
+                return (call, True) if n >= 2 else None
+            if n >= 3:
+                return (call, True)
+            return (call, False) if n >= 2 else None
+        return (call, True) if n >= 3 else None
+
     def _entity_cell(self, s):
         e = s.get("entity") or ""
         f = flag_of(e)
@@ -2009,21 +2039,6 @@ class App(tk.Tk):
             except Exception as e:
                 messagebox.showerror(APP_NAME, f"File non valido: {e}")
             self._cty_refresh()
-
-    def import_adif(self):
-        path = filedialog.askopenfilename(title="Log ADIF",
-                                          filetypes=[("ADIF", "*.adi *.adif"), ("Tutti", "*.*")])
-        if not path:
-            return
-        try:
-            tot, ok = self.worked.import_adif_file(path, self.dxcc)
-        except OSError as e:
-            messagebox.showerror(APP_NAME, f"Importazione non riuscita: {e}")
-            return
-        self._log(f"Log importato: {tot} record, {ok} con Paese riconosciuto; "
-                  f"{len(self.worked.entities)} Paesi lavorati")
-        self._cty_refresh()
-        self._refresh_spots()
 
     def clear_worked(self):
         if messagebox.askyesno(APP_NAME, "Azzerare i Paesi lavorati importati?"):

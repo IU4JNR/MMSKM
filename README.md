@@ -1,4 +1,4 @@
-# SDR Connect MM decoder (1.8.1)
+# SDR Connect MM decoder (1.8.2)
 
 Decodificatore multimodo e skimmer per **SDRconnect** (SDRplay, 1.0.6 o successiva). Usa la **WebSocket API** di SDRconnect
 (porta 5454) per ricevere il flusso IQ e per controllare frequenza e VFO. Richiede il **Full IQ abilitato** in SDRconnect.
@@ -10,7 +10,7 @@ Decodificatore multimodo e skimmer per **SDRconnect** (SDRplay, 1.0.6 o successi
 - CW: stima automatica della velocità, separazione delle parole incollate con vocabolari EN/IT e abbreviazioni
   radioamatoriali (CQDX → CQ DX, QRZDE → QRZ DE).
 - Riconosce i nominativi (conferme, contesto CQ/DE/TEST, verifica dei call simili, database master) e li mostra
-  in una tabella con Paese/DXCC, stato nuovo DXCC/nuova banda (log ADIF), filtri ed esportazione CSV/ADIF.
+  in una tabella con Paese/DXCC, filtri ed esportazione CSV/ADIF.
 - **Spot RBN** (Reverse Beacon Network): scheda dedicata con filtri per continente di chi spotta e di chi viene spottato
   (es. W1WW spotta IU4JNR = NA → EU), banda e dB minimi, marcatori sullo spettro.
 - **RDS** (nome stazione, PI, PTY, RadioText) sulla Wide FM e **ACARS** (VHF aeronautico, AM + MSK 2400): scheda "ACARS/RDS/PACKET".
@@ -28,6 +28,7 @@ Il manuale completo è nel menu **Aiuto** e in `docs/`.
 
 ## Novità
 
+- **1.8.2**: i nominativi tornano sul panadapter sopra il triangolino: verde se decodificati almeno 2 volte e presenti nel master, o almeno 3 volte se non nel master; bianco se almeno 2 volte e non nel master; fuori dalle bande radioamatoriali verde dopo 3 decodifiche; icona PayPal ufficiale; rimossa l'importazione del log ADIF (resta l'esportazione).
 - **1.8.1**: pulsante **Buy me a coffee** (icona PayPal) nella barra superiore: apre il tuo conto PayPal.Me.
 - **1.8**: funziona anche con le connessioni **IQ Lite** (canale fino a 192 kHz centrato sul VFO) e **Compact** (solo audio demodulato: CW/RTTY/PSK in USB, LSB o CW), riconosciute da sole o scelte in Impostazioni > Flusso SDRconnect; finestre di decodifica con carattere, dimensione, colore del testo e dello sfondo a scelta (pulsante Aspetto); tabella Spot DX: etichette allineate alle colonne, bandiera del paese, etichette Stato/dB/Q%/Modo/WPM centrate, colonne ridimensionabili, spostabili (trascinando l'intestazione) e con allineamento dell'etichetta a scelta (tasto destro sull'intestazione); manuale illustrato con note e suggerimenti (`docs/Manuale_SDRConnect_MM_Decoder.pdf` e `.html`, allegati alla release).
 - **1.7.3**: finestra di decodifica (tasto destro sul panadapter) disponibile anche dove non c'e' un segnale decodificato: il canale resta aperto finche' la finestra e' aperta; nuova regolazione **Filtro** nella barra degli strumenti (50, 150, 250, 350, 500 Hz) per la larghezza del filtro di decodifica CW.
@@ -40,9 +41,9 @@ Il manuale completo è nel menu **Aiuto** e in `docs/`.
 
 ## Installer Windows
 
-Con GitHub Actions: **Actions → Build SDR Connect MM decoder → Run workflow** (tag `sdrconnect-v1.8.1`).
+Con GitHub Actions: **Actions → Build SDR Connect MM decoder → Run workflow** (tag `sdrconnect-v1.8.2`).
 Il workflow esegue i collaudi, compila con PyInstaller, crea l'installer Inno Setup
-`SDRConnectMMDecoder-Setup-1.8.1.exe` e lo allega alla release **SDRConnect MM Decoder V1.8.1**.
+`SDRConnectMMDecoder-Setup-1.8.2.exe` e lo allega alla release **SDRConnect MM Decoder V1.8.2**.
 
 In locale: Python 3.10+ con tkinter, `pip install -r requirements.txt websockets`, poi
 `python SDRConnectMMDecoder.py`.

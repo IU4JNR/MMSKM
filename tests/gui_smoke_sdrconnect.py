@@ -10,7 +10,7 @@ from test_sdrconnect import FakeSdrConnect
 
 fake = FakeSdrConnect(secs=20, stations=[(-20000, 22, "CQ CQ DE I3ABC I3ABC K ", 1.0)])
 app = App("sdrconnect")
-assert "MM decoder" in app.title() and "1.8.1" in app.title(), app.title()
+assert "MM decoder" in app.title() and "1.8.2" in app.title(), app.title()
 assert isinstance(app.ctl, SdrConnectController) and app.cfg.telnet_port == 7301
 app.cfg.telnet_port = 0
 app.ctl.wait_s = 2.0
@@ -181,6 +181,20 @@ assert str(app.spot_tv.column("call", "anchor")) == "e" and "e" in app.cfg.spot_
 cols.reset()
 assert list(app.spot_tv["displaycolumns"])[0] == "utc" and str(app.spot_tv.column("call", "anchor")) == "w"
 assert app.cfg.donate_url.startswith("https://paypal.me/") and app._pp_img is not None
+ch = lambda f, calls: {"freq": f, "calls": calls}
+mdb = app.master_db
+had = (mdb.count, set(mdb.calls) if hasattr(mdb, "calls") else None)
+mdb.calls = {"IU4JNR"}
+assert app._call_label(ch(14030000.0, {"IU4JNR": 2})) == ("IU4JNR", True)        # master, 2 volte: verde
+assert app._call_label(ch(14030000.0, {"IU4JNR": 1})) is None
+assert app._call_label(ch(14030000.0, {"K1ABC": 3})) == ("K1ABC", True)         # non master, 3 volte: verde
+assert app._call_label(ch(14030000.0, {"K1ABC": 2})) == ("K1ABC", False)        # non master, 2 volte: bianco
+assert app._call_label(ch(14030000.0, {"K1ABC": 1})) is None
+assert app._call_label(ch(14200000.0, {"K1ABC": 2})) == ("K1ABC", False)       # tutta la banda 20 m conta come banda ham
+assert app._call_label(ch(13000000.0, {"K1ABC": 2})) is None                     # fuori banda: servono 3
+assert app._call_label(ch(13000000.0, {"K1ABC": 3})) == ("K1ABC", True)
+assert not hasattr(app, "import_adif")
+print("etichette call OK")
 print("tabella Spot DX OK")
 app._toggle(); app.update()
 app.destroy()

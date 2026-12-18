@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>SDRConnect MM Decoder 1.8.1 - Manuale</title>
+<title>SDRConnect MM Decoder 1.8.2 - Manuale</title>
 <style>
 :root{--ink:#1b2430;--mut:#5b6877;--line:#d9e0e8;--acc:#1f6feb}
 *{box-sizing:border-box}
@@ -42,7 +42,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <header class="cover">
 <h1>SDRConnect MM Decoder</h1>
 <p>Skimmer multimodo per SDRconnect (SDRplay): CW, RTTY, PSK, AMTOR, PACTOR, ACARS, VDL2, RDS e Packet</p>
-<span class="ver">Manuale · versione 1.8.1</span>
+<span class="ver">Manuale · versione 1.8.2</span>
 </header>
 
 <div class="box note"><b class="t">Come leggere questo manuale</b>
@@ -144,6 +144,18 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <p>Per le stazioni con call simili sulla stessa frequenza il programma controlla il <b>master</b> (MASTER.DTA): vince il nominativo presente nel master, anche se l'altro è stato ripetuto più volte.</p></div>
 
 <h2 id="s6">6. Finestre di decodifica</h2>
+<div class="new box"><b class="t">Novità 1.8.2 · nominativi sul panadapter</b>
+<p>Sopra il triangolino compare il nominativo decodificato, con questi colori:</p>
+<table>
+<tr><th>Situazione</th><th>Colore</th></tr>
+<tr><td>In banda radioamatoriale, <b>presente nel master</b>, decodificato almeno <b>2 volte</b></td><td style="color:#1f9d4d"><b>verde</b></td></tr>
+<tr><td>In banda radioamatoriale, <b>non nel master</b>, decodificato almeno <b>3 volte</b></td><td style="color:#1f9d4d"><b>verde</b></td></tr>
+<tr><td>In banda radioamatoriale, <b>non nel master</b>, decodificato almeno <b>2 volte</b></td><td><b>bianco</b></td></tr>
+<tr><td><b>Fuori</b> dalle bande radioamatoriali, decodificato almeno <b>3 volte</b></td><td style="color:#1f9d4d"><b>verde</b></td></tr>
+<tr><td>Meno decodifiche di quelle indicate</td><td>nessun nominativo</td></tr>
+</table></div>
+<div class="note box"><b class="t">Nota · log ADIF</b>
+<p>L'importazione del log ADIF è stata rimossa: restano l'esportazione in ADIF e CSV e lo stato delle stazioni nuove/già lavorate non è più calcolato dal log.</p></div>
 <p>Il <b>tasto destro</b> sul panadapter, sul waterfall, su uno spot o su un canale apre una finestra con il testo CW in tempo reale. Il nominativo del <b style="color:#d23b3b">chiamante</b> (dopo «DE») è in rosso, quello del <b style="color:#1f9d4d">corrispondente</b> in verde.</p>
 <div class="new box"><b class="t">Novità 1.7.3 · finestra senza segnale</b>
 <p>La finestra si apre <b>anche dove non c'è ancora un segnale decodificato</b>: il canale resta attivo finché la finestra è aperta, e se un segnale CW arriva viene decodificato lì.</p></div>
@@ -163,7 +175,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 </ul></div>
 <div class="note box"><b class="t">Nota · bandiere su Windows</b>
 <p>Windows non disegna le emoji delle bandiere: al loro posto possono comparire le due lettere del paese. È normale.</p></div>
-<p>Clic sull'intestazione = ordina; doppio clic su uno spot = sintonizza; tasto destro = menu (sintonizza, finestra di decodifica, copia nominativo). La casella <b>Solo CQ/TEST/QRZ</b> mostra solo chi sta chiamando; <b>Solo nuovi</b> evidenzia nuovi DXCC e nuove bande se hai importato il tuo log ADIF.</p>
+<p>Clic sull'intestazione = ordina; doppio clic su uno spot = sintonizza; tasto destro = menu (sintonizza, finestra di decodifica, copia nominativo). La casella <b>Solo CQ/TEST/QRZ</b> mostra solo chi sta chiamando.</p>
 
 <h2 id="s8">8. Full IQ, IQ Lite e Compact</h2>
 <p>In <b>Impostazioni → Generale → Flusso SDRconnect</b> scegli <code>auto</code> (consigliato), <code>full</code>, <code>lite</code> o <code>compact</code>.</p>
@@ -214,6 +226,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <h2 id="s12">12. Novità delle versioni</h2>
 <table>
 <tr><th>Versione</th><th>Novità</th></tr>
+<tr><td><b>1.8.2</b></td><td>Nominativi sul panadapter con colori in base alle decodifiche e al master; icona PayPal ufficiale; rimossa l'importazione del log ADIF.</td></tr>
 <tr><td><b>1.8.1</b></td><td>Pulsante «Buy me a coffee» con l'icona PayPal nella barra superiore.</td></tr>
 <tr><td><b>1.8</b></td><td>IQ Lite e Compact; aspetto delle finestre di decodifica; tabella Spot DX personalizzabile con bandiere e intestazioni allineate; manuale illustrato.</td></tr>
 <tr><td><b>1.7.3</b></td><td>Finestra di decodifica anche senza segnale; filtro di decodifica CW regolabile.</td></tr>

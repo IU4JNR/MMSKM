@@ -55,6 +55,7 @@ class Channel:
         self.pl = 1.0            # frazione (EMA) di caratteri plausibili
         self.nch = 0             # caratteri plausibili decodificati
         self.since = t
+        self.call_hits = {}      # nominativi decodificati su questo canale -> quante volte
         self.pinned = False      # canale aperto a mano (finestra di decodifica): non scade e non viene scartato
         self.on_since = None     # da quando la portante e' sempre accesa (spur senza manipolazione)
 
@@ -656,7 +657,7 @@ class SkimmerEngine:
                 return None
             spec = (10 * np.log10(self.avg / self.norm + 1e-20)).astype(np.float32)
             chans = [dict(id=c.id, freq=c.freq, snr=c.snr, wpm=c.wpm, text=c.text[-48:],
-                          call=c.call, good=c.dec.quality if c.dec else 0.0,
+                          call=c.call, calls=dict(sorted(c.call_hits.items(), key=lambda kv: -kv[1])[:4]), good=c.dec.quality if c.dec else 0.0,
                           raw=c.raw[-1500:], rawn=c.rawn, mode=c.mode_label,
                           drift=c.freq - (c.freq0 if c.freq0 is not None else c.freq))
                      for c in self.channels.values()]

@@ -34,6 +34,11 @@ class SpotManager:
         w = word.strip(".,?=")
         if len(w) < 4 or not CALL_RE.match(w):
             return
+        hits = getattr(ch, "call_hits", None)
+        if hits is not None:                                      # conteggio delle decodifiche (anche fuori bandplan)
+            hits[w] = hits.get(w, 0) + 1
+            if len(hits) > 12:
+                hits.pop(min(hits, key=hits.get))
         ctx = any(x in CONTEXT for x in ch.words[-4:-1])
         if any(x in ("CQ", "TEST", "QRZ") for x in ch.words[-4:-1]):
             ch.cq_calls = getattr(ch, "cq_calls", set()) | {w}      # chi chiama CQ/TEST/QRZ
