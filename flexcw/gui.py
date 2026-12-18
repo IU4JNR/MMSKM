@@ -5,7 +5,8 @@ import re
 import threading
 import time
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog
+from tkinter import ttk, messagebox, filedialog, colorchooser
+import tkinter.font as tkfont
 
 import numpy as np
 
@@ -16,6 +17,8 @@ from .bands import (BAND_ORDER, MODES, MODE_LABELS, default_plan, default_dig_pl
                     active_plan)
 from .config import Config, SdrConfig
 from .dxcc import Dxcc
+from .flags import flag as flag_of
+import json
 from .flexapi import discover
 from .spots import CALL_RE
 from .lexicon import resegment_text, set_master
@@ -487,7 +490,7 @@ class DecoderWindow(tk.Toplevel):
         self.last_n = ch["rawn"]
         self.lost = False
         self.title(f"{ch.get('mode', 'CW')} {ch['freq'] / 1000:.2f} kHz")
-        self.configure(bg=DEC_BG)
+        self.configure(bg=app.cfg.dec_bg)
         self.geometry(f"460x240+{app.winfo_rootx() + x}+{app.winfo_rooty() + y}")
         self.minsize(220, 100)
         self.resizable(True, True)
@@ -500,23 +503,24 @@ class DecoderWindow(tk.Toplevel):
         tk.Checkbutton(top, text="In primo piano", variable=self.top_v, command=self._topmost, bg="#111111",
                        fg="#aaaaaa", selectcolor="#111111", activebackground="#111111",
                        activeforeground="#ffffff", bd=0, highlightthickness=0).pack(side="right", padx=4)
+        tk.Button(top, text="Aspetto", command=lambda: app.dec_style_dialog(self), bg="#222222", fg="#dddddd",
+                  relief="flat", bd=0, padx=8).pack(side="right", padx=2)
         tk.Button(top, text="Pulisci", command=self.clear, bg="#222222", fg="#dddddd", relief="flat",
                   bd=0, padx=8).pack(side="right", padx=2)
         tk.Button(top, text="Sintonizza", command=self.tune, bg="#222222", fg="#dddddd", relief="flat",
                   bd=0, padx=8).pack(side="right", padx=2)
         self.info.pack_forget()
         self.info.pack(side="left", padx=6, pady=2)      # dopo i pulsanti: e' il testo a venire tagliato
-        fr = tk.Frame(self, bg=DEC_BG)
+        fr = tk.Frame(self, bg=app.cfg.dec_bg)
+        self.fr = fr
         fr.pack(fill="both", expand=True)
         sb = tk.Scrollbar(fr)
         sb.pack(side="right", fill="y")
-        self.txt = tk.Text(fr, wrap="word", bg=DEC_BG, fg=DEC_FG, insertbackground=DEC_FG, relief="flat",
-                           font=("Consolas", 13), padx=8, pady=6, yscrollcommand=sb.set, borderwidth=0,
+        self.txt = tk.Text(fr, wrap="word", relief="flat", padx=8, pady=6, yscrollcommand=sb.set, borderwidth=0,
                            state="disabled")
         self.txt.pack(fill="both", expand=True)
         sb.config(command=self.txt.yview)
-        self.txt.tag_configure("caller", foreground=CALLER, font=("Consolas", 13, "bold"))
-        self.txt.tag_configure("corr", foreground=CORRESP, font=("Consolas", 13, "bold"))
+        self.apply_style()
         leg = tk.Frame(self, bg="#111111")
         leg.pack(fill="x")
         tk.Label(leg, text="■ chiamante", bg="#111111", fg=CALLER, font=("Consolas", 8)).pack(side="left", padx=6)
@@ -524,6 +528,19 @@ class DecoderWindow(tk.Toplevel):
         self._topmost()
         self.text_all = ch["raw"].strip() + " " if ch["raw"] else ""
         self._render()
+
+    def apply_style(self):
+        """Carattere, dimensione e colori scelti dall'utente (valgono per tutte le finestre di decodifica)."""
+        c = self.app.cfg
+        fam, size = c.dec_font, max(6, int(c.dec_size))
+        try:
+            self.txt.configure(bg=c.dec_bg, fg=c.dec_fg, insertbackground=c.dec_fg, font=(fam, size))
+            self.txt.tag_configure("caller", foreground=CALLER, font=(fam, size, "bold"))
+            self.txt.tag_configure("corr", foreground=CORRESP, font=(fam, size, "bold"))
+            self.fr.configure(bg=c.dec_bg)
+            self.configure(bg=c.dec_bg)
+        except tk.TclError:
+            pass
 
     def _topmost(self):
         try:
@@ -650,6 +667,10 @@ class SettingsDialog(tk.Toplevel):
         self._row(f, 4, "Soglia di rilevamento (dB)", "detect_db", hint="sul rumore")
         self._row(f, 5, "Porta cluster telnet", "telnet_port", hint="0 = disattivato")
         self._row(f, 12, "Correzione livello (dB)", "dbm_offset", hint="dBFS del panadapter + correzione = dBm mostrati")
+        if self.app.edition == "sdrconnect":
+            self._row(f, 13, "Flusso SDRconnect", "iq_mode", ["auto", "full", "lite", "compact"],
+                      hint="Full IQ / IQ Lite (canale <=192 kHz) / Compact (solo audio); auto = riconosce da solo")
+            self._row(f, 14, "Tono CW audio Compact (Hz)", "cw_pitch", hint="solo modo Compact in CW")
         self._row(f, 6, "Durata massima spot (min, 0 = illimitata)", "spot_max_age",
                   hint="elenco e radio; poi lo spot sparisce")
         self._check(f, 7, "Inverti I/Q (se i segnali sono specchiati)", "invert_iq")
@@ -859,9 +880,108 @@ SORT_KEYS = {
     "status": lambda s: {NEW_DXCC: 0, NEW_BAND: 1, WORKED: 2}.get(s.get("status", ""), 3),
 }
 SPOT_COLS = (("utc", "UTC", 62, "center"), ("age", "Età", 56, "center"),
-             ("call", "Nominativo", 120, "w"), ("freq", "kHz", 86, "e"), ("band", "Banda", 56, "center"),
-             ("entity", "Paese", 200, "w"), ("status", "Stato", 120, "w"),
-             ("snr", "dB", 44, "center"), ("qual", "Q%", 44, "center"), ("mode", "Modo", 70, "center"), ("wpm", "WPM/Bd", 60, "center"))
+             ("call", "Nominativo", 120, "w"), ("freq", "kHz", 86, "e"), ("band", "Banda", 60, "center"),
+             ("entity", "Paese", 210, "w"), ("status", "Stato", 110, "center"),
+             ("snr", "dB", 50, "center"), ("qual", "Q%", 50, "center"), ("mode", "Modo", 70, "center"),
+             ("wpm", "WPM/Bd", 70, "center"))
+
+
+class ColumnCustomizer:
+    """Colonne di una Treeview modificabili dall'utente: larghezza (trascinando il bordo), posizione (trascinando
+    l'intestazione su un'altra colonna) e allineamento dell'etichetta (tasto destro sull'intestazione).
+    La disposizione viene salvata nella configurazione."""
+
+    def __init__(self, tv, cols, load, save, sort_cmd=None):
+        self.tv, self.cols, self.save = tv, list(cols), save
+        self.default = {c[0]: (c[1], c[2], c[3]) for c in cols}
+        self.order = [c[0] for c in cols]
+        self.width = {c[0]: c[2] for c in cols}
+        self.anchor = {c[0]: c[3] for c in cols}
+        self.sort_cmd = sort_cmd
+        try:
+            d = json.loads(load() or "{}")
+            o = [k for k in d.get("order", []) if k in self.default]
+            self.order = o + [k for k in self.order if k not in o]
+            for k, v in d.get("width", {}).items():
+                if k in self.width:
+                    self.width[k] = max(24, int(v))
+            for k, v in d.get("anchor", {}).items():
+                if k in self.anchor and v in ("w", "center", "e"):
+                    self.anchor[k] = v
+        except (ValueError, TypeError, AttributeError):
+            pass
+        self._drag = None
+        self.apply()
+        tv.bind("<ButtonPress-1>", self._press, add="+")
+        tv.bind("<ButtonRelease-1>", self._release, add="+")
+        tv.bind("<Button-3>", self._menu, add="+")
+        self.menu = tk.Menu(tv, tearoff=0, bg=PANEL2, fg=FG)
+        self._menu_col = None
+
+    def apply(self):
+        tv = self.tv
+        for k in self.order:
+            t = self.default[k][0]
+            tv.heading(k, text=t, anchor=self.anchor[k], **({"command": (lambda c=k: self.sort_cmd(c))} if self.sort_cmd else {}))
+            tv.column(k, width=self.width[k], minwidth=24, anchor=self.anchor[k], stretch=(k == "entity"))
+        tv.configure(displaycolumns=self.order)
+
+    def _col_at(self, x):
+        c = self.tv.identify_column(x)
+        try:
+            return self.order[int(c.lstrip("#")) - 1]
+        except (ValueError, IndexError):
+            return None
+
+    def _press(self, e):
+        reg = self.tv.identify_region(e.x, e.y)
+        self._drag = (self._col_at(e.x), e.x) if reg == "heading" else None
+
+    def _release(self, e):
+        d, self._drag = self._drag, None
+        tv = self.tv
+        if d and d[0] and abs(e.x - d[1]) > 10 and tv.identify_region(e.x, e.y) == "heading":
+            tgt = self._col_at(e.x)
+            if tgt and tgt != d[0]:                               # sposta la colonna trascinata davanti/dietro alla destinazione
+                self.order.remove(d[0])
+                self.order.insert(self.order.index(tgt) + (1 if e.x > d[1] else 0), d[0])
+                self.apply()
+        for k in self.order:                                      # larghezze eventualmente cambiate col bordo
+            try:
+                self.width[k] = int(tv.column(k, "width"))
+            except tk.TclError:
+                pass
+        self.persist()
+
+    def _menu(self, e):
+        if self.tv.identify_region(e.x, e.y) != "heading":
+            return
+        self._menu_col = self._col_at(e.x)
+        if not self._menu_col:
+            return "break"
+        m = self.menu
+        m.delete(0, "end")
+        for lbl, a in (("Etichetta a sinistra", "w"), ("Etichetta al centro", "center"), ("Etichetta a destra", "e")):
+            m.add_command(label=lbl, command=lambda a=a: self.set_anchor(self._menu_col, a))
+        m.add_separator()
+        m.add_command(label="Ripristina le colonne", command=self.reset)
+        m.tk_popup(e.x_root, e.y_root)
+        return "break"
+
+    def set_anchor(self, col, a):
+        self.anchor[col] = a
+        self.apply()
+        self.persist()
+
+    def reset(self):
+        self.order = [c[0] for c in self.cols]
+        self.width = {c[0]: c[2] for c in self.cols}
+        self.anchor = {c[0]: c[3] for c in self.cols}
+        self.apply()
+        self.persist()
+
+    def persist(self):
+        self.save(json.dumps({"order": self.order, "width": self.width, "anchor": self.anchor}))
 
 
 def fmt_age(sec):
@@ -1054,9 +1174,11 @@ class App(tk.Tk):
         tab = ttk.Frame(nb)
         nb.add(tab, text="Spot DX")
         self.spot_tv = ttk.Treeview(tab, columns=[c[0] for c in SPOT_COLS], show="headings")
-        for c, t, w, a in SPOT_COLS:
-            self.spot_tv.heading(c, text=t, command=lambda c=c: self._sort_by(c))
-            self.spot_tv.column(c, width=w, anchor=a, stretch=(c == "entity"))
+        def _save_cols(js):
+            self.cfg.spot_cols = js
+            self.cfg.save()
+        self.spot_cols = ColumnCustomizer(self.spot_tv, SPOT_COLS, lambda: self.cfg.spot_cols, _save_cols,
+                                          sort_cmd=self._sort_by)
         sb = ttk.Scrollbar(tab, orient="vertical", command=self.spot_tv.yview)
         self.spot_tv.configure(yscrollcommand=sb.set)
         self.spot_tv.pack(side="left", fill="both", expand=True)
@@ -1628,9 +1750,14 @@ class App(tk.Tk):
         self.sort = (col, not rev if key == col else (col in ("utc", "age", "snr", "qual", "wpm")))
         self._refresh_spots()
 
+    def _entity_cell(self, s):
+        e = s.get("entity") or ""
+        f = flag_of(e)
+        return f"{f} {e}" if f and e else e
+
     def _spot_values(self, s, now):
         return (time.strftime("%H:%M", time.gmtime(s["time"])), fmt_age(now - s.get("heard", s["time"])), s["call"],
-                f"{s['freq_khz']:.1f}", s.get("band") or "", s.get("entity") or "",
+                f"{s['freq_khz']:.1f}", s.get("band") or "", self._entity_cell(s),
                 STATUS_LABEL.get(s.get("status", ""), ""), s["snr"], s.get("quality", ""), s.get("mode", "CW"), s["wpm"])
 
     def _refresh_spots(self):
@@ -1690,6 +1817,73 @@ class App(tk.Tk):
                 self.open_decoder_at(float(self.ch_tv.set(iid, "freq")) * 1000.0)
             except ValueError:
                 pass
+
+    def dec_style_dialog(self, win=None):
+        """Aspetto delle finestre di decodifica: carattere, dimensione, colore del testo e dello sfondo."""
+        old = getattr(self, "_dec_dlg", None)
+        if old is not None and old.winfo_exists():
+            old.lift()
+            return
+        d = tk.Toplevel(self)
+        self._dec_dlg = d
+        d.title("Aspetto finestre di decodifica")
+        d.resizable(False, False)
+        d.transient(self)
+        c = self.cfg
+        fr = ttk.Frame(d, padding=12)
+        fr.pack(fill="both", expand=True)
+        fams = sorted({f for f in tkfont.families() if not f.startswith("@")})
+        mono = [f for f in ("Consolas", "Courier New", "Lucida Console", "DejaVu Sans Mono", "Menlo", "Monaco")
+                if f in fams]
+        v_font, v_size = tk.StringVar(value=c.dec_font), tk.IntVar(value=int(c.dec_size))
+        ttk.Label(fr, text="Carattere").grid(row=0, column=0, sticky="w", pady=4)
+        cb = ttk.Combobox(fr, textvariable=v_font, values=mono + [f for f in fams if f not in mono], width=26)
+        cb.grid(row=0, column=1, columnspan=2, sticky="w", padx=6)
+        ttk.Label(fr, text="Dimensione").grid(row=1, column=0, sticky="w", pady=4)
+        sp = ttk.Spinbox(fr, from_=7, to=48, textvariable=v_size, width=6)
+        sp.grid(row=1, column=1, sticky="w", padx=6)
+        sw = {}
+
+        def pick(key, title):
+            r = colorchooser.askcolor(color=getattr(c, key), title=title, parent=d)
+            if r and r[1]:
+                setattr(c, key, r[1])
+                sw[key].configure(bg=r[1])
+                apply()
+
+        for i, (key, lbl) in enumerate((("dec_fg", "Colore del testo"), ("dec_bg", "Colore dello sfondo"))):
+            ttk.Label(fr, text=lbl).grid(row=2 + i, column=0, sticky="w", pady=4)
+            b = tk.Button(fr, text="      ", bg=getattr(c, key), relief="solid", bd=1,
+                          command=lambda k=key, t=lbl: pick(k, t))
+            b.grid(row=2 + i, column=1, sticky="w", padx=6)
+            sw[key] = b
+
+        def apply(*_):
+            try:
+                c.dec_font = v_font.get() or "Consolas"
+                c.dec_size = max(7, min(48, int(v_size.get())))
+            except (tk.TclError, ValueError):
+                return
+            for w in self.decoders:
+                if w.alive:
+                    w.apply_style()
+            c.save()
+
+        def reset():
+            c.dec_font, c.dec_size, c.dec_fg, c.dec_bg = "Consolas", 13, "#ffffff", "#000000"
+            v_font.set(c.dec_font)
+            v_size.set(c.dec_size)
+            for k in sw:
+                sw[k].configure(bg=getattr(c, k))
+            apply()
+
+        cb.bind("<<ComboboxSelected>>", apply)
+        cb.bind("<Return>", apply)
+        sp.bind("<Return>", apply)
+        sp.configure(command=apply)
+        v_size.trace_add("write", lambda *a: apply())
+        ttk.Button(fr, text="Predefiniti", command=reset).grid(row=4, column=0, pady=(10, 0), sticky="w")
+        ttk.Button(fr, text="Chiudi", command=d.destroy).grid(row=4, column=2, pady=(10, 0), sticky="e")
 
     # ------------------------------------------- finestre di decodifica flottanti
     def open_decoder_at(self, freq_hz):

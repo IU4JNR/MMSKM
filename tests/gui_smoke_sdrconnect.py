@@ -10,7 +10,7 @@ from test_sdrconnect import FakeSdrConnect
 
 fake = FakeSdrConnect(secs=20, stations=[(-20000, 22, "CQ CQ DE I3ABC I3ABC K ", 1.0)])
 app = App("sdrconnect")
-assert "MM decoder" in app.title() and "1.7.3" in app.title(), app.title()
+assert "MM decoder" in app.title() and "1.8" in app.title(), app.title()
 assert isinstance(app.ctl, SdrConnectController) and app.cfg.telnet_port == 7301
 app.cfg.telnet_port = 0
 app.ctl.wait_s = 2.0
@@ -152,6 +152,35 @@ assert cid in app.ctl.engine.channels and app.ctl.engine.channels[cid].pinned
 app.decoders[-1].close(); app.update()
 assert not app.ctl.engine.channels[cid].pinned if cid in app.ctl.engine.channels else True
 print("finestra di decodifica senza segnale + filtro OK")
+# aspetto delle finestre di decodifica
+app.cfg.dec_font, app.cfg.dec_size, app.cfg.dec_fg, app.cfg.dec_bg = "Courier New", 20, "#00ff00", "#101030"
+app.open_decoder_at(app.ctl.engine.center + 9000.0)
+app.update()
+w = app.decoders[-1]
+w.apply_style(); app.update()
+assert str(w.txt.cget("bg")) == "#101030" and str(w.txt.cget("fg")) == "#00ff00", (w.txt.cget("bg"), w.txt.cget("fg"))
+assert "20" in str(w.txt.cget("font")), w.txt.cget("font")
+app.dec_style_dialog(w); app.update()
+assert app._dec_dlg.winfo_exists(); app._dec_dlg.destroy()
+w.close()
+app.cfg.dec_font, app.cfg.dec_size, app.cfg.dec_fg, app.cfg.dec_bg = "Consolas", 13, "#ffffff", "#000000"
+print("aspetto finestre OK")
+# tabella Spot DX: intestazioni allineate alle colonne, bandiera, colonne spostabili/allineabili
+cols = app.spot_cols
+for k in ("entity", "status", "snr", "qual", "mode", "wpm"):
+    assert str(app.spot_tv.heading(k, "anchor")) == str(app.spot_tv.column(k, "anchor")), k
+assert str(app.spot_tv.column("status", "anchor")) == "center", app.spot_tv.column("status", "anchor")
+assert str(app.spot_tv.column("entity", "anchor")) == "w", app.spot_tv.column("entity", "anchor")
+sp = {"time": 0, "heard": 0, "call": "I3ABC", "freq_khz": 14030.0, "band": "20m", "entity": "Italy", "snr": 10, "wpm": 20}
+cell = app._spot_values(sp, 0)[5]
+assert cell.endswith("Italy") and len(cell) > len("Italy"), cell
+cols.order.remove("snr"); cols.order.insert(0, "snr"); cols.apply()
+assert list(app.spot_tv["displaycolumns"])[0] == "snr"
+cols.set_anchor("call", "e")
+assert str(app.spot_tv.column("call", "anchor")) == "e" and "e" in app.cfg.spot_cols
+cols.reset()
+assert list(app.spot_tv["displaycolumns"])[0] == "utc" and str(app.spot_tv.column("call", "anchor")) == "w"
+print("tabella Spot DX OK")
 app._toggle(); app.update()
 app.destroy()
 print("OK")

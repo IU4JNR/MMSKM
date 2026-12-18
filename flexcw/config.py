@@ -24,6 +24,13 @@ class Config:
     band_moves_slice: bool = True   # cambiando banda dal programma sposta anche lo slice attivo
     split_words: bool = True    # separa le parole incollate (CQDX -> CQ DX) con i vocabolari EN/IT/radioamatori
     cw_bw: float = 150.0        # larghezza del filtro di decodifica CW (Hz): 50, 150, 250, 350
+    iq_mode: str = "auto"       # flusso SDRconnect: auto, full (Full IQ), lite (IQ Lite), compact (audio)
+    cw_pitch: float = 600.0     # tono CW (Hz) dell'audio demodulato, per il modo Compact
+    dec_font: str = "Consolas"  # finestre di decodifica: carattere, dimensione, colore del testo e dello sfondo
+    dec_size: int = 13
+    dec_fg: str = "#ffffff"
+    dec_bg: str = "#000000"
+    spot_cols: str = ""         # colonne della tabella Spot DX: ordine, larghezze e allineamento (JSON)
     autotune: bool = False      # il doppio clic si aggancia al segnale CW/RTTY piu' vicino
     afc: bool = True            # il canale segue la deriva in frequenza del segnale
     detect_db: float = 8.0      # soglia di rilevamento segnale (dB sul rumore)

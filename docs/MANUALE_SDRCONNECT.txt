@@ -1,6 +1,6 @@
 ATTENZIONE: serve il FULL IQ abilitato in SDRconnect (WebSocket API, porta 5454) e il dispositivo avviato (Start).
 
-SDR CONNECT MM DECODER 1.7.3 - NOTE SPECIFICHE
+SDR CONNECT MM DECODER 1.8 - NOTE SPECIFICHE
 ==================================================
 Questa edizione usa SDRconnect (SDRplay, versione 1.0.6 o successiva) al posto della radio FlexRadio.
 Funzionamento identico a Flex CW Skimmer (CW, RTTY, PSK31/63, AMTOR/SITOR, PACTOR, riconoscimento
@@ -89,3 +89,18 @@ FINESTRA DI DECODIFICA E FILTRO
   segnale rilevato; il canale resta attivo finche' la finestra e' aperta.
 - Nella barra, "Filtro": larghezza del filtro di decodifica CW (50, 150, 250, 350, 500 Hz). Piu' stretto = meno rumore
   e meno interferenze, ma richiede un segnale stabile; piu' largo tollera la deriva.
+
+IQ LITE E COMPACT
+- Impostazioni > Flusso SDRconnect: auto (riconosce da solo), full (Full IQ), lite (IQ Lite), compact (solo audio).
+- IQ Lite: SDRconnect invia solo il canale attorno al VFO (fino a 192 kHz). Il programma usa il VFO come centro e lo
+  segue; il panadapter mostra solo quel canale. I pulsanti con banda IQ (ACARS, VDL2, RDS) non sono utilizzabili.
+- Compact: arriva solo l'audio demodulato a 48 kHz; il programma lo trasforma in IQ e decodifica CW, RTTY e PSK nella
+  banda audio (USB/CW: sopra il VFO, LSB: sotto). Nel modo CW si usa il tono impostato in "Tono CW audio Compact".
+  Si vede solo la banda audio del filtro di SDRconnect: niente skimmer a banda larga.
+- Questi modi sono provati solo con flussi sintetici: segnala eventuali differenze con la tua connessione reale.
+
+TABELLE
+- Finestre di decodifica: pulsante "Aspetto" per carattere, dimensione, colore del testo e dello sfondo.
+- Tabella Spot DX: trascina il bordo di un'intestazione per cambiare la larghezza; trascina l'intestazione su un'altra
+  colonna per spostarla; tasto destro sull'intestazione per allineare l'etichetta (sinistra, centro, destra) o ripristinare.
+  La bandiera compare prima del nome del paese (su Windows possono vedersi le due lettere del paese).

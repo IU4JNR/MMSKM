@@ -55,7 +55,8 @@ def test_wsclient_interop():
 
 
 class FakeSdrConnect:
-    def __init__(self, rate=384000, secs=40, center=14_050_000, stations=None, iq=None, vfo=None):
+    def __init__(self, rate=384000, secs=40, center=14_050_000, stations=None, iq=None, vfo=None, declared=None, audio=None):
+        self.declared, self.audio = declared, audio
         self.rate, self.center, self.vfo = rate, center, (center + 10000 if vfo is None else vfo)
         self.iq = iq
         self.cmds = []
@@ -64,6 +65,20 @@ class FakeSdrConnect:
         self.srv = serve(self.handler, "127.0.0.1", 0)
         self.port = self.srv.socket.getsockname()[1]
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def _apump(self, send, stop):
+        a = (np.clip(self.audio, -1, 1) * 12000.0).astype("<i2")
+        st = np.empty(len(a) * 2, "<i2")
+        st[0::2] = st[1::2] = a
+        step = 2400
+        t0 = time.time()
+        for k in range(0, len(a), step):
+            if stop.is_set():
+                return
+            send(b"\x01\x00" + st[2 * k:2 * (k + step)].tobytes())
+            dt = t0 + (k + step) / 48000.0 - time.time()
+            if dt > 0:
+                time.sleep(dt)
 
     def handler(self, ws):
         streaming = threading.Event()
@@ -95,7 +110,7 @@ class FakeSdrConnect:
                 et, p = d["event_type"], d.get("property")
                 if et == "get_property":
                     v = {"device_center_frequency": self.center, "device_vfo_frequency": self.vfo,
-                         "device_sample_rate": self.rate, "api_version": "1"}.get(p)
+                         "device_sample_rate": (self.declared or self.rate), "api_version": "1"}.get(p)
                     if v is not None:
                         send(json.dumps({"event_type": "get_property_response", "property": p,
                                          "device": "primary", "value": str(v)}))
@@ -106,6 +121,10 @@ class FakeSdrConnect:
                         self.vfo = int(d["value"])
                     send(json.dumps({"event_type": "property_changed", "property": p,
                                      "device": "primary", "value": d["value"]}))
+                elif et == "audio_stream_enable" and d["value"] == "true" and self.audio is not None and not stop.is_set() \
+                        and not getattr(self, "_a_on", False):
+                    self._a_on = True
+                    threading.Thread(target=self._apump, args=(send, stop), daemon=True).start()
                 elif et == "iq_stream_enable" and d["value"] == "true" and not streaming.is_set():
                     streaming.set()
                     threading.Thread(target=pump, daemon=True).start()

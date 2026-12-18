@@ -12,6 +12,7 @@ import numpy as np
 
 from .app import Controller
 from .bands import active_plan, band_of, pan_center_for, eff_plan, EXTRA_PLAN
+from .audioiq import AudioToIq
 from .dsp import SkimmerEngine
 from .vfoddc import VfoDdc, WideSpectrum, choose_decimation
 from .wide import WideEngine
@@ -62,6 +63,12 @@ class SdrConnectController(Controller):
         self._stop = False
         self.wait_s = 3.0
         self.wide = None
+        self.stream_mode = "full"     # flusso SDRconnect: full (IQ completo), lite (IQ del solo canale), compact (audio)
+        self.apkts = 0                 # pacchetti audio ricevuti (modo Compact)
+        self._a2i = None
+        self._a_key = None
+        self._t_conn = 0.0
+        self._astart = False
         self.ddc = None                 # IQ a banda piena -> ~250 kHz attorno al VFO (solo flussi larghi)
         self.wspec = None               # spettro a banda piena (V/U/SHF)
         self._ddc_off = 0.0
@@ -102,7 +109,12 @@ class SdrConnectController(Controller):
         threading.Thread(target=self._reader, args=(ws,), daemon=True).start()
         for p in ("device_center_frequency", "device_vfo_frequency", "device_sample_rate", "api_version"):
             self._get(p)
-        self._event("iq_stream_enable", "true")
+        self.stream_mode = "compact" if getattr(cfg, "iq_mode", "auto") == "compact" else "full"
+        self.apkts, self._a2i, self._a_key, self._astart, self._t_conn = 0, None, None, False, time.time()
+        if cfg.iq_mode != "compact":
+            self._event("iq_stream_enable", "true")
+        if cfg.iq_mode in ("auto", "compact"):                  # l'audio serve solo al modo Compact (o come ripiego)
+            self._event("audio_stream_enable", "true")
         self._event("device_stream_enable", "true")
         threading.Thread(target=self._poll, args=(ws,), daemon=True).start()
         if cfg.telnet_port:
@@ -117,6 +129,7 @@ class SdrConnectController(Controller):
         if self.ws and self.ws.alive:
             try:
                 self._event("iq_stream_enable", "false")
+                self._event("audio_stream_enable", "false")
                 time.sleep(0.25)          # lascia partire il frame prima della chiusura
             except Exception:
                 pass
@@ -203,7 +216,13 @@ class SdrConnectController(Controller):
 
     def _on_binary(self, data):
         """Thread di lettura: solo conteggio e accodamento (la lentezza dell'elaborazione non rallenta SDRconnect)."""
-        if len(data) < 6 or data[0] | data[1] << 8 != 2:       # solo IQ del dispositivo primario
+        if len(data) < 6:
+            return
+        kind = data[0] | data[1] << 8
+        if kind == 1:                                           # audio PCM stereo 48 kHz (modo Compact)
+            self._on_audio(data)
+            return
+        if kind != 2 or self.stream_mode == "compact":          # solo IQ del dispositivo primario
             return
         n = (len(data) - 2) // 4
         self.pkts += 1
@@ -218,14 +237,81 @@ class SdrConnectController(Controller):
                 self._start_engine(self._mn / (now - self._m0))
             return
         with self._qlock:
-            self._q.append((n, data))
+            self._q.append((n, data, 0))
             self._qn += n
             lim = max(self.rate_in * 0.6, 60000.0)               # al massimo ~0.6 s di arretrato: il resto si scarta
             while self._qn > lim and len(self._q) > 1:
-                m, _ = self._q.popleft()
+                m = self._q.popleft()[0]
                 self._qn -= m
                 self._dropped += m
         self._evt.set()
+
+    def _on_audio(self, data):
+        """Compact: solo audio demodulato. Si usa se scelto nelle impostazioni o, in automatico, se non arriva IQ."""
+        mode = getattr(self.cfg, "iq_mode", "auto")
+        if mode in ("full", "lite"):
+            return
+        self.apkts += 1
+        if self.stream_mode != "compact":
+            if mode != "auto" or self.pkts > 0 or time.time() - self._t_conn < self.wait_s + 1.0:
+                return
+            self.stream_mode = "compact"
+            self.log("Nessun IQ ricevuto ma arriva audio: modo Compact (decodifica CW/RTTY/PSK dall'audio demodulato)")
+        if self.engine is None:
+            if not self._astart:
+                self._astart = True
+                self._start_audio_engine()
+            return
+        n = (len(data) - 2) // 4
+        with self._qlock:
+            self._q.append((n, data, 1))
+            self._qn += n
+            while self._qn > 48000 * 1.0 and len(self._q) > 1:
+                self._qn -= self._q.popleft()[0]
+        self._evt.set()
+
+    def _pitch(self):
+        """Tono CW dell'audio demodulato (solo nel modo CW): il segnale sta a VFO + tono - pitch."""
+        if str(self.props.get("demodulator", "")).upper() != "CW":
+            return 0.0
+        return float(getattr(self.cfg, "cw_pitch", 600.0))
+
+    def _audio_lsb(self):
+        return str(self.props.get("demodulator", "")).upper() == "LSB"
+
+    def _start_audio_engine(self):
+        fs = 48000
+        try:
+            vfo = float(self.props.get("device_vfo_frequency"))
+        except (TypeError, ValueError):
+            vfo = 14_050_000.0
+        self.rate_in = float(fs)
+        self.dec = self.ddc = self.wspec = None
+        self._a2i = AudioToIq(fs, self._audio_lsb())
+        self._a_key = self._audio_lsb()
+        center = self._a2i.rf_center(vfo, self._pitch())
+        if self.wide:
+            self.wide.stop()
+            self.wide = None
+        self.engine = SkimmerEngine(fs, center, self.cfg, self.spots.on_word)
+        self.engine.on_info = self.log
+        self._sync_center()
+        self.engine.start()
+        self.log(f"Flusso audio Compact: 48 kHz, banda audio attorno al VFO {vfo / 1e6:.4f} MHz "
+                 f"(USB/CW: sopra il VFO, LSB: sotto)")
+
+    def _process_audio(self, n, data):
+        x = np.frombuffer(data, "<i2", count=2 * n, offset=2).astype(np.float32)
+        mono = x[0::2] * (1.0 / 32768.0)
+        lsb = self._audio_lsb()
+        if self._a2i is None or lsb != self._a_key:             # cambio USB/LSB: nuovo convertitore e nuovo centro
+            self._a2i = AudioToIq(48000.0, lsb)
+            self._a_key = lsb
+            self._sync_center()
+        out = self._a2i.feed(mono)
+        eng = self.engine
+        if eng is not None and len(out):
+            eng.feed(out)
 
     def _work(self, ws):
         last = 0.0
@@ -237,10 +323,10 @@ class SdrConnectController(Controller):
                 with self._qlock:
                     if not self._q:
                         break
-                    n, data = self._q.popleft()
+                    n, data, au = self._q.popleft()
                     self._qn -= n
                 try:
-                    self._process(n, data)
+                    self._process_audio(n, data) if au else self._process(n, data)
                 except Exception as e:
                     self.log(f"Elaborazione IQ: {type(e).__name__}: {e}")
             now = time.time()
@@ -276,7 +362,14 @@ class SdrConnectController(Controller):
             nominal = float(self.props.get("device_sample_rate", 0))
         except ValueError:
             pass
-        if nominal > 0 and abs(measured - nominal) < 0.08 * nominal:
+        mode = getattr(self.cfg, "iq_mode", "auto")
+        lite = mode == "lite" or (mode == "auto" and nominal > 0 and measured < 0.6 * nominal
+                                  and measured <= 215000.0 and self._remeasured)
+        if lite:                                                  # IQ Lite: solo il canale (fino a 192 kHz) attorno al VFO
+            rate = round(measured / 1000.0) * 1000.0
+            self.stream_mode = "lite"
+            self.log(f"IQ Lite: canale di {rate / 1e3:.0f} kHz centrato sul VFO (SDRconnect dichiara {nominal / 1e3:.0f} kHz)")
+        elif nominal > 0 and abs(measured - nominal) < 0.08 * nominal:
             rate = nominal
         elif nominal > 0 and not self._remeasured:               # misura dubbia (es. pacchetti vecchi): riprova una volta
             self._remeasured = True
@@ -299,7 +392,8 @@ class SdrConnectController(Controller):
             fs = int(round(rate / d))
             self.dec = Decimator(d)
         try:
-            center = float(self.props.get("device_center_frequency"))
+            center = float(self.props.get("device_vfo_frequency" if self.stream_mode == "lite"
+                                          else "device_center_frequency"))
         except (TypeError, ValueError):
             center = 14_050_000.0
             self.log("Frequenza centrale non comunicata da SDRconnect: uso 14.050 MHz")
@@ -327,6 +421,15 @@ class SdrConnectController(Controller):
         if eng is None:
             return
         c, v = self._tuning()
+        if self.stream_mode == "compact" and self._a2i is not None and v is not None:
+            eng.center_pending = self._a2i.rf_center(v, self._pitch())
+            self.update_ranges()
+            return
+        if self.stream_mode == "lite" and v is not None:          # IQ Lite: il flusso e' centrato sul VFO
+            eng.center_pending = v
+            self._ddc_off = 0.0
+            self.update_ranges()
+            return
         if c is None:
             c = eng.center
         target, off = c, 0.0
@@ -372,6 +475,8 @@ class SdrConnectController(Controller):
             self._q.clear()
             self._qn = 0
         self._remeasured = False
+        if self.stream_mode == "lite":
+            self.stream_mode = "full"                   # al riavvio si rivaluta (potrebbe non essere piu' Lite)
         self._settle_until = time.time() + 0.8
         if eng:
             eng.stop()
@@ -388,7 +493,9 @@ class SdrConnectController(Controller):
     def _watchdog(self):
         if not self.connected:
             return
-        if self.pkts == 0:
+        if self.pkts == 0 and self.apkts > 0:
+            self.log(f"Diagnostica: {self.apkts} pacchetti audio (modo Compact)")
+        elif self.pkts == 0:
             self.log("Diagnostica: NESSUN dato IQ ricevuto da SDRconnect. Controlla che il dispositivo sia "
                      "avviato (Start) e che la WebSocket API sia attiva (SDRconnect 1.0.6 o successivo).")
         else:
@@ -469,6 +576,8 @@ class SdrConnectController(Controller):
             cur = float(self.props.get("device_sample_rate", 0))
         except (TypeError, ValueError):
             cur = 0.0
+        if self.stream_mode != "full":                 # Lite/Compact: la banda IQ non si sceglie dal client
+            return
         if abs(cur - rate) > 1.0:
             self._set("device_sample_rate", int(rate))
 
@@ -513,7 +622,7 @@ class SdrConnectController(Controller):
         c, _ = self._tuning()
         if wide and c is not None and abs(hz - c) < 0.5 * self.rate_in - 0.5 * eng.fs:
             pass                                                      # dentro la banda IQ: il centro non si muove
-        elif eng and abs(hz - eng.center) > 0.45 * eng.fs:            # fuori dalla banda vista: sposta anche il centro
+        elif self.stream_mode == "full" and eng and abs(hz - eng.center) > 0.45 * eng.fs:            # fuori dalla banda vista: sposta anche il centro
             self._set("device_center_frequency", hz)
             self.props["device_center_frequency"] = str(hz)
         self._set("device_vfo_frequency", hz)
