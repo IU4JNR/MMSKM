@@ -36,10 +36,13 @@ Source: "..\dist\SDRConnectMMDecoder\*"; DestDir: "{app}"; Flags: recursesubdirs
 Source: "..\assets\icon_sdrc.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\MANUALE_SDRCONNECT.txt"; DestDir: "{app}"; Flags: ignoreversion isreadme
 Source: "..\docs\MANUALE.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\Manuale_SDRConnect_MM_Decoder.pdf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\Manuale_SDRConnect_MM_Decoder.html"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; IconFilename: "{app}\icon_sdrc.ico"
-Name: "{autoprograms}\{#MyAppName} - Manuale"; Filename: "{app}\MANUALE_SDRCONNECT.txt"
+Name: "{autoprograms}\{#MyAppName} - Manuale (PDF)"; Filename: "{app}\Manuale_SDRConnect_MM_Decoder.pdf"
+Name: "{autoprograms}\{#MyAppName} - Manuale (testo)"; Filename: "{app}\MANUALE_SDRCONNECT.txt"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; IconFilename: "{app}\icon_sdrc.ico"; Tasks: desktopicon
 
 [Run]

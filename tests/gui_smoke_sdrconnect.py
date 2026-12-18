@@ -112,21 +112,21 @@ HF = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_p
 VHF = ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet")
 
 
-def only(keys):
+def only(keys, auto=False):
     return all(bool(getattr(app.cfg, k)) == (k in keys) and bool(app.mv[k].get()) == (k in keys) for k in HF + VHF) \
-        and not app.cfg.mode_auto
+        and bool(app.cfg.mode_auto) == auto
 
 
 app.band_var.set("20m")
 app._band("20m")
 wait(lambda: app.cfg.wide_band == "", 3)
-assert only(HF), {k: getattr(app.cfg, k) for k in HF + VHF}
+assert only(HF, True), {k: getattr(app.cfg, k) for k in HF + VHF}
 app._band("V/U/SHF")
 wait(lambda: app.cfg.wide_band == "V/U/SHF", 3)
 assert only(("mode_packet",))
 app._band("GEN HF")
 wait(lambda: app.cfg.wide_band == "GEN HF", 3)
-assert only(HF)
+assert only(HF, True)
 app._wide_mode("RDS", "mode_rds")
 wait(lambda: app.cfg.wide_band == "V/U/SHF", 3)
 assert only(("mode_rds",))
@@ -193,8 +193,19 @@ assert app._call_label(ch(14030000.0, {"K1ABC": 1})) is None
 assert app._call_label(ch(14200000.0, {"K1ABC": 2})) == ("K1ABC", False)       # tutta la banda 20 m conta come banda ham
 assert app._call_label(ch(13000000.0, {"K1ABC": 2})) is None                     # fuori banda: servono 3
 assert app._call_label(ch(13000000.0, {"K1ABC": 3})) == ("K1ABC", True)
-assert not hasattr(app, "import_adif")
+assert hasattr(app, "import_adif")
 print("etichette call OK")
+app._help(); app.update()
+hw = app._help_win
+assert hw.winfo_exists() and len(hw.tree.get_children()) >= 10
+hw.show("s8"); app.update()
+body = hw.txt.get("1.0", "end")
+assert "IQ Lite" in body and "SUGGERIMENTO" in body
+hw.q_var.set("autotune"); hw._search()
+assert hw.q_hits, "ricerca senza risultati"
+assert hw._index and hw.ix_list.size() > 10
+hw._nav(-1); hw.destroy()
+print("help OK")
 print("tabella Spot DX OK")
 app._toggle(); app.update()
 app.destroy()

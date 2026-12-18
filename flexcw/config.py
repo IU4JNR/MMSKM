@@ -62,8 +62,8 @@ class Config:
     mode_packet: bool = True                # Packet AX.25 / APRS 1200 baud (da 30 MHz in su)
     mode_vdl2: bool = True                  # VDL Mode 2 (D8PSK 31.5 kbit/s, 136.975 MHz)
     mode_rds: bool = True                   # RDS sulla Wide FM (87.5-108 MHz)
-    modes_v: int = 1                         # 1 = dalla 1.2.1 tutti i modi attivi di default
-    mode_auto: bool = False                  # riconoscimento automatico del modo (prova tutto)
+    modes_v: int = 2                         # 1 = dalla 1.2.1 tutti i modi attivi di default
+    mode_auto: bool = True                   # riconoscimento automatico del modo (di default attivo, dalla 1.9)
     rtty_baud: str = "auto"                  # auto / 45.45 / 50 / 75 / 100
     rtty_reverse: bool = False               # scambia mark e space
     bandplan_dig: dict = field(default_factory=default_dig_plan)   # limiti (kHz) per RTTY/PSK
@@ -140,6 +140,9 @@ class Config:
             for k in ("cw", "rtty", "psk31", "psk63", "amtor", "pactor", "acars", "rds"):
                 setattr(c, "mode_" + k, True)
             c.modes_v = 1
+        if int(d.get("modes_v", 0) or 0) < 2:          # dalla 1.9 il riconoscimento automatico del modo e' attivo di default
+            c.mode_auto = True
+            c.modes_v = 2
         c.sanitize()
         return c
 

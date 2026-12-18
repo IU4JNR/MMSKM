@@ -798,6 +798,7 @@ class SettingsDialog(tk.Toplevel):
         ttk.Button(f, text="Scarica cty.dat", command=self.app.download_cty).grid(row=1, column=0, sticky="w", pady=3)
         ttk.Button(f, text="Carica cty.dat da file…", command=self.app.load_cty_file).grid(
             row=1, column=1, sticky="w", padx=8)
+        ttk.Button(f, text="Importa log ADIF…", command=self.app.import_adif).grid(row=2, column=0, sticky="w", pady=3)
         ttk.Button(f, text="Azzera Paesi lavorati", command=self.app.clear_worked).grid(
             row=2, column=1, sticky="w", padx=8)
         ttk.Button(f, text="Scarica master (DTA/SCP)", command=self.app.download_master).grid(
@@ -1184,6 +1185,7 @@ class App(tk.Tk):
         ent.bind("<KeyRelease>", lambda e: self._filters_changed())
         ttk.Button(flt, text="Cancella", command=self._clear_spots).pack(side="right")
         ttk.Button(flt, text="Esporta ADIF", command=lambda: self._export("adi")).pack(side="right", padx=4)
+        ttk.Button(flt, text="Importa log ADIF…", command=self.import_adif).pack(side="right", padx=4)
         ttk.Button(flt, text="Esporta CSV", command=lambda: self._export("csv")).pack(side="right", padx=4)
 
         nb = ttk.Notebook(self.bottom)
@@ -1452,7 +1454,18 @@ class App(tk.Tk):
         self.log.see("end")
         self.log.configure(state="disabled")
 
-    def _help(self):
+    def _help(self, start=None):
+        if self.edition == "sdrconnect":
+            from .helpwin import HelpWindow
+            old = getattr(self, "_help_win", None)
+            if old is not None and old.winfo_exists():
+                old.lift()
+                if start:
+                    old.show(start)
+                return
+            self._help_win = HelpWindow(self, "Guida - " + self.brand[0],
+                                        dict(bg=BG, panel=PANEL, fg=FG, acc=ACCENT), start)
+            return
         from .manual import MANUAL, SDRC_MANUAL
         w = tk.Toplevel(self)
         w.title("Manuale - " + self.brand[0])
@@ -1590,14 +1603,15 @@ class App(tk.Tk):
     HF_MODES = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63")
     ALL_MODES = HF_MODES + ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet")
 
-    def _set_modes(self, on_keys):
-        """Abilita esattamente i modi indicati (gli altri vengono disattivati) e aggiorna menu Modi e motore."""
+    def _set_modes(self, on_keys, auto=False):
+        """Abilita esattamente i modi indicati (gli altri vengono disattivati) e aggiorna menu Modi e motore.
+        auto=True mantiene attivo il riconoscimento automatico del modo (bande HF)."""
         on = set(on_keys)
         for k in self.ALL_MODES:
             setattr(self.cfg, k, k in on)
             self.mv[k].set(k in on)
-        self.cfg.mode_auto = False
-        self.auto_var.set(False)
+        self.cfg.mode_auto = bool(auto)
+        self.auto_var.set(bool(auto))
         self.cfg.save()
         self._modes_label()
         if self.ctl.engine:
@@ -1608,7 +1622,10 @@ class App(tk.Tk):
     def _auto_modes(self, name):
         """Bande HF (160-10 m) e GEN HF: solo CW, RTTY, PACTOR, AMTOR/SITOR, PSK31, PSK63.
         V/U/SHF: solo Packet."""
-        self._set_modes(("mode_packet",) if name == "V/U/SHF" else self.HF_MODES)
+        if name == "V/U/SHF":
+            self._set_modes(("mode_packet",))
+        else:
+            self._set_modes(self.HF_MODES, auto=True)       # bande HF: riconoscimento automatico del modo attivo
 
     def _wide_mode(self, name, key):
         """Pulsanti ACARS / VDL2 / RDS: attivano il decoder e portano SDRconnect sul preset (AM / AM / WFM).
@@ -2039,6 +2056,21 @@ class App(tk.Tk):
             except Exception as e:
                 messagebox.showerror(APP_NAME, f"File non valido: {e}")
             self._cty_refresh()
+
+    def import_adif(self):
+        path = filedialog.askopenfilename(title="Log ADIF",
+                                          filetypes=[("ADIF", "*.adi *.adif"), ("Tutti", "*.*")])
+        if not path:
+            return
+        try:
+            tot, ok = self.worked.import_adif_file(path, self.dxcc)
+        except OSError as e:
+            messagebox.showerror(APP_NAME, f"Importazione non riuscita: {e}")
+            return
+        self._log(f"Log importato: {tot} record, {ok} con Paese riconosciuto; "
+                  f"{len(self.worked.entities)} Paesi lavorati")
+        self._cty_refresh()
+        self._refresh_spots()
 
     def clear_worked(self):
         if messagebox.askyesno(APP_NAME, "Azzerare i Paesi lavorati importati?"):
