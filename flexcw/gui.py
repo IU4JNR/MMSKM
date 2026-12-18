@@ -1111,6 +1111,11 @@ class App(tk.Tk):
                            command=lambda n=name, k=key: self._wide_mode(n, k))
             b.pack(side="left", padx=(8 if name == "ACARS" else 1, 1))
             self.wide_btns[key] = b
+        from .wspr import band_labels
+        self.wspr_var = tk.StringVar(value="WSPR")
+        self.wspr_cb = ttk.Combobox(bar, textvariable=self.wspr_var, state="readonly", width=11, values=band_labels())
+        self.wspr_cb.pack(side="left", padx=(8, 1))
+        self.wspr_cb.bind("<<ComboboxSelected>>", lambda e: self._wspr_pick(self.wspr_var.get()))
         ttk.Label(bar, text="  Decodifica").pack(side="left", padx=(14, 4))
         self.mode_var = tk.StringVar(value=MODE_LABELS[self.cfg.decode_mode])
         cb = ttk.Combobox(bar, textvariable=self.mode_var, state="readonly", width=12,
@@ -1229,6 +1234,7 @@ class App(tk.Tk):
 
         self._build_rbn_tab(nb)
         self._build_wide_tab(nb)
+        self._build_wspr_tab(nb)
 
         tab3 = ttk.Frame(nb)
         nb.add(tab3, text="Log")
@@ -1267,11 +1273,63 @@ class App(tk.Tk):
         self.wide_rows = {}                      # chiave -> iid
         self.ctl.on_wide = lambda it: self.q.put(("wide", it))
 
+    # ------------------------------------------------------------ WSPR
+    def _build_wspr_tab(self, nb):
+        tab = ttk.Frame(nb)
+        nb.add(tab, text="WSPR")
+        self.wspr_tab = tab
+        bar = ttk.Frame(tab, padding=(6, 4))
+        bar.pack(fill="x")
+        ttk.Label(bar, text="Scegli la banda con il menu WSPR nella barra: il ricevitore va sul dial in USB. "
+                            "Le decodifiche compaiono a ogni minuto pari (finestra di 2 minuti).",
+                  style="Muted.TLabel").pack(side="left")
+        ttk.Button(bar, text="Cancella", command=self._wspr_clear).pack(side="right")
+        self.wspr_status = ttk.Label(bar, text="", style="Muted.TLabel")
+        self.wspr_status.pack(side="right", padx=8)
+        cols = (("utc", "UTC", 70, "center"), ("snr", "dB", 44, "center"), ("dt", "DT", 50, "center"),
+                ("freq", "MHz", 100, "e"), ("call", "Nominativo", 110, "w"), ("grid", "Locatore", 70, "center"),
+                ("dbm", "dBm", 50, "center"), ("entity", "Paese", 260, "w"))
+        tv = ttk.Treeview(tab, columns=[c[0] for c in cols], show="headings", height=6)
+        for c, t, w, a in cols:
+            tv.heading(c, text=t)
+            tv.column(c, width=w, anchor=a, stretch=(c == "entity"))
+        sb = ttk.Scrollbar(tab, orient="vertical", command=tv.yview)
+        tv.configure(yscrollcommand=sb.set)
+        tv.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.wspr_tv = tv
+        self.wspr_rows = {}
+
+    def _wspr_clear(self):
+        self.wspr_tv.delete(*self.wspr_tv.get_children())
+        self.wspr_rows.clear()
+
+    def _wspr_item(self, it):
+        tv = self.wspr_tv
+        ent = ""
+        try:
+            e = self.dxcc.lookup(it["id"])
+            ent = (getattr(e, "name", None) or (e.get("name") if isinstance(e, dict) else "") or "") if e else ""
+        except Exception:
+            pass
+        vals = (time.strftime("%H:%M", time.gmtime(it["time"])), f"{it['snr']:+d}", f"{it['dt']:+.1f}",
+                f"{it['freq_khz'] / 1000.0:.6f}", it["id"], it["grid"], it["dbm"], ent)
+        if it["key"] in self.wspr_rows and tv.exists(self.wspr_rows[it["key"]]):
+            return
+        self.wspr_rows[it["key"]] = tv.insert("", 0, values=vals)
+        self._log(f"WSPR {it['id']} {it['grid']} {it['dbm']} dBm  {it['snr']:+d} dB  {it['freq_khz'] / 1000.0:.6f} MHz")
+        kids = tv.get_children()
+        if len(kids) > 500:
+            tv.delete(*kids[500:])
+        self.wspr_status.configure(text=f"{len(kids)} decodifiche")
+
     def _wide_clear(self):
         self.wide_tv.delete(*self.wide_tv.get_children())
         self.wide_rows.clear()
 
     def _wide_item(self, it):
+        if it.get("kind") == "WSPR":
+            return self._wspr_item(it)
         tv = self.wide_tv
         vals = (time.strftime("%H:%M:%S", time.gmtime(it["time"])), it["kind"], f"{it['freq_khz']:.3f}", it["id"],
                 it["text"])
@@ -1530,7 +1588,8 @@ class App(tk.Tk):
             m.add_checkbutton(label=label, variable=v, command=self._modes_changed)
         m.add_separator()
         for key, label in (("mode_acars", "ACARS (VHF aeronautico)"), ("mode_vdl2", "VDL Mode 2 (136.975 MHz)"), ("mode_rds", "RDS (Wide FM)"),
-                           ("mode_packet", "Packet (AX.25 / APRS, da 30 MHz)")):
+                           ("mode_packet", "Packet (AX.25 / APRS, da 30 MHz)"),
+                           ("mode_wspr", "WSPR (usa il menu WSPR della barra)")):
             v = tk.BooleanVar(value=bool(getattr(self.cfg, key)))
             self.mv[key] = v
             m.add_checkbutton(label=label, variable=v, command=self._modes_changed)
@@ -1556,7 +1615,7 @@ class App(tk.Tk):
         for k, v in self.mv.items():
             setattr(c, k, bool(v.get()))
         if not (c.mode_cw or c.mode_rtty or c.mode_psk31 or c.mode_psk63 or c.mode_amtor or c.mode_pactor
-                or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2 or c.mode_packet):
+                or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2 or c.mode_packet or c.mode_wspr):
             c.mode_cw = True
             self.mv["mode_cw"].set(True)
         c.rtty_baud, c.rtty_reverse = self.baud_var.get(), bool(self.rev_var.get())
@@ -1601,7 +1660,7 @@ class App(tk.Tk):
         self._update_band_buttons()
 
     HF_MODES = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63")
-    ALL_MODES = HF_MODES + ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet")
+    ALL_MODES = HF_MODES + ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet", "mode_wspr")
 
     def _set_modes(self, on_keys, auto=False):
         """Abilita esattamente i modi indicati (gli altri vengono disattivati) e aggiorna menu Modi e motore.
@@ -1660,6 +1719,28 @@ class App(tk.Tk):
         for k, b in getattr(self, "wide_btns", {}).items():
             b.configure(style="BandGreen.TButton" if names[k] == sel else "Band.TButton")
         self._cur_band = cur
+        if not self.cfg.mode_wspr and self.wspr_var.get() != "WSPR":
+            self.wspr_var.set("WSPR")
+
+    def _wspr_pick(self, label):
+        """Menu WSPR: porta SDRconnect sul dial della banda scelta (USB) e attiva solo la decodifica WSPR."""
+        from .wspr import dial_of
+        hz = dial_of(label)
+        if hz is None:
+            return
+        self._sel = None
+        self._set_modes(("mode_wspr",))
+        self.cfg.wspr_dial = float(hz)
+        self.cfg.save()
+        if self.ctl.connected:
+            threading.Thread(target=self.ctl.preset_wspr, args=(hz,), daemon=True).start()
+        else:
+            self._log(f"WSPR: dial {hz / 1e6:.4f} MHz selezionato; la sintonia avviene alla connessione")
+        self._update_band_buttons()
+        try:
+            self.nb.select(self.wspr_tab)
+        except Exception:
+            pass
 
     def _tune(self, khz):
         if not self.ctl.connected:

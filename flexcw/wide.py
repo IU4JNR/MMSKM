@@ -496,6 +496,8 @@ class WideEngine:
         self.vdl_key = None
         self.pkt = None
         self.pkt_key = None
+        self.wspr = None
+        self.wspr_key = None
 
     def start(self):
         self.running = True
@@ -511,7 +513,7 @@ class WideEngine:
 
     def feed(self, iq):
         if not (self.cfg.mode_rds or self.cfg.mode_acars or getattr(self.cfg, 'mode_vdl2', False)
-                or getattr(self.cfg, 'mode_packet', False)):
+                or getattr(self.cfg, 'mode_packet', False) or getattr(self.cfg, 'mode_wspr', False)):
             return
         try:
             self.q.put_nowait(np.asarray(iq, np.complex64))
@@ -554,6 +556,10 @@ class WideEngine:
             self._packet(x, center, vfo)
         else:
             self.pkt = None
+        if getattr(self.cfg, "mode_wspr", False):
+            self._wspr(x, center, vfo)
+        else:
+            self.wspr = None
 
     def _rds(self, x, center, vfo):
         fs = self.fs
@@ -662,6 +668,28 @@ class WideEngine:
             self.pkt = PacketChannel(fs, vfo - center, lambda t, f=vfo: self._pkt_msg(f, t))
         self.pkt.feed(x)
         self.stats["packet"] = self.pkt.stats["good"]
+
+    def _wspr(self, x, center, vfo):
+        """WSPR: dial = VFO (USB); i segnali stanno 1400-1600 Hz sopra, centro audio a 1500 Hz."""
+        from .wspr import WsprChannel
+        fs = self.fs
+        dial = vfo if vfo is not None else (getattr(self.cfg, "wspr_dial", 0.0) or None)
+        if dial is None or abs(dial + 1500.0 - center) > fs / 2 - 400.0 or fs < 8000.0:
+            self.wspr = None
+            return
+        key = (center, round(dial / 10.0))
+        if self.wspr is None or self.wspr_key != key:
+            self.wspr_key = key
+            self.wspr = WsprChannel(fs, dial + 1500.0 - center, lambda r, d=dial: self._wspr_msg(d, r), self.log)
+        self.wspr.feed(x)
+        self.stats["wspr"] = self.wspr.stats["spots"]
+
+    def _wspr_msg(self, dial, r):
+        f = dial + r["freq_audio"]
+        key = ("WSPR", r["utc"], r["call"], round(f / 100.0))
+        self.on_item(dict(kind="WSPR", key=key, time=r["utc"], freq_khz=f / 1000.0, id=r["call"], ok=True,
+                          snr=r["snr"], dt=r["dt"], grid=r["grid"], dbm=r["dbm"],
+                          text=f"{r['call']} {r['grid']} {r['dbm']} dBm  SNR {r['snr']:+d} dB  dT {r['dt']:+.1f} s"))
 
     def _pkt_msg(self, f, txt):
         key = ("Packet", f, time.time())

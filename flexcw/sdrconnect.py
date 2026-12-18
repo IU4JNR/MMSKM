@@ -602,6 +602,27 @@ class SdrConnectController(Controller):
         self.log(f"{kind}: ricevitore a {hz / 1e6:.3f} MHz, modo {mode}, banda IQ {rate / 1e6:g} MHz")
         return True
 
+    def preset_wspr(self, dial_hz):
+        """WSPR: USB, VFO e centro sul dial, banda IQ 125 kS/s (i segnali sono 1400-1600 Hz sopra il dial)."""
+        if not self.connected:
+            return False
+        hz = int(dial_hz)
+        self.cfg.wspr_dial = float(hz)
+        self.cfg.wide_band = "V/U/SHF" if hz >= 30_000_000 else ""
+        self.last_freq["WSPR"] = hz / 1000.0
+        self._set_rate(self.HAM_RATE)
+        self._set("device_center_frequency", hz)
+        self.props["device_center_frequency"] = str(hz)
+        self._set("demodulator", "USB")
+        self.props["demodulator"] = "USB"
+        self._set("device_vfo_frequency", hz)
+        self.props["device_vfo_frequency"] = str(hz)
+        self._pan_logged = float(hz)
+        self._sync_center()
+        self.log(f"WSPR: dial {hz / 1e6:.4f} MHz USB, banda IQ {self.HAM_RATE / 1e3:g} kS/s; "
+                 f"la decodifica parte al minuto pari successivo")
+        return True
+
     def tune(self, freq_khz):
         from .bands import in_plan
         if not self.connected:

@@ -206,6 +206,20 @@ assert hw.q_hits, "ricerca senza risultati"
 assert hw._index and hw.ix_list.size() > 10
 hw._nav(-1); hw.destroy()
 print("help OK")
+# WSPR: menu bande, modo esclusivo, tab e voce decodificata
+from flexcw import wspr as _w
+assert app.wspr_cb["values"] and "20m" in app.wspr_cb["values"][7]
+app.wspr_var.set(_w.band_labels()[7]); app._wspr_pick(app.wspr_var.get()); app.update()
+assert app.cfg.mode_wspr and app.cfg.wspr_dial == 14095600.0
+assert all(not getattr(app.cfg, k) for k in app.ALL_MODES if k != "mode_wspr") and not app.cfg.mode_auto
+assert app.nb.tab(app.nb.select(), "text") == "WSPR"
+app._wspr_item(dict(kind="WSPR", key=("WSPR", 1, "IU4JNR", 1), time=1800000000.0, freq_khz=14097.1, id="IU4JNR",
+                    ok=True, snr=-12, dt=0.3, grid="JN55", dbm=23, text="x"))
+app.update()
+assert app.wspr_tv.get_children() and "IU4JNR" in app.wspr_tv.item(app.wspr_tv.get_children()[0], "values")
+app._band("40m"); app.update()
+assert app.wspr_var.get() == "WSPR" and not app.cfg.mode_wspr
+print("WSPR GUI OK")
 print("tabella Spot DX OK")
 app._toggle(); app.update()
 app.destroy()
