@@ -671,6 +671,7 @@ class SettingsDialog(tk.Toplevel):
         f = ttk.Frame(nb, padding=14)
         nb.add(f, text="Generale")
         self._row(f, 0, "Nominativo (spotter)", "my_call")
+        self._row(f, 15, "Il tuo locatore (Maidenhead)", "my_grid", hint="per la direzione (Dir °) in Spot DX, es. JN55")
         if self.app.edition != "sdrconnect":
             self._row(f, 1, "Sample rate DAX IQ (Hz)", "rate", ["24000", "48000", "96000", "192000"])
             self._row(f, 2, "Canale DAX IQ", "iq_channel", ["1", "2", "3", "4"])
@@ -888,12 +889,14 @@ SORT_KEYS = {
     "band": lambda s: BAND_ORDER.index(s["band"]) if s.get("band") in BAND_ORDER else 99,
     "entity": lambda s: s.get("entity") or "~", "snr": lambda s: s["snr"], "qual": lambda s: s.get("quality", 0), "wpm": lambda s: s["wpm"],
     "mode": lambda s: s.get("mode", "CW"),
+    "dir": lambda s: s.get("_dir", 999),
     "status": lambda s: {NEW_DXCC: 0, NEW_BAND: 1, WORKED: 2}.get(s.get("status", ""), 3),
 }
 SPOT_COLS = (("utc", "UTC", 62, "center"), ("age", "Età", 56, "center"),
-             ("call", "Nominativo", 120, "w"), ("freq", "kHz", 86, "e"), ("band", "Banda", 60, "center"),
-             ("entity", "Paese", 210, "w"), ("status", "Stato", 110, "center"),
-             ("snr", "dB", 50, "center"), ("qual", "Q%", 50, "center"), ("mode", "Modo", 70, "center"),
+             ("call", "Nominativo", 120, "w"), ("freq", "kHz", 86, "e"), ("mode", "Modo", 70, "center"),
+             ("band", "Banda", 60, "center"), ("entity", "Paese", 210, "w"), ("dir", "Dir °", 54, "center"),
+             ("status", "Stato", 110, "center"),
+             ("snr", "dB", 50, "center"), ("qual", "Q%", 50, "center"),
              ("wpm", "WPM/Bd", 70, "center"))
 
 
@@ -912,6 +915,8 @@ class ColumnCustomizer:
         try:
             d = json.loads(load() or "{}")
             o = [k for k in d.get("order", []) if k in self.default]
+            if "dir" in self.default and "dir" not in o:         # disposizione salvata prima della colonna Dir: nuovo ordine
+                o = []
             self.order = o + [k for k in self.order if k not in o]
             for k, v in d.get("width", {}).items():
                 if k in self.width:
@@ -1934,15 +1939,33 @@ class App(tk.Tk):
         f = flag_of(e)
         return f"{f} {e}" if f and e else e
 
+    def _bearing_of(self, s):
+        """Azimut (gradi) dal tuo locatore verso il paese del nominativo; None se non calcolabile."""
+        from .geo import grid_to_latlon, bearing
+        ent = s.get("entity") or ""
+        home = grid_to_latlon(getattr(self.cfg, "my_grid", ""))
+        if not ent or home is None:
+            return None
+        pos = self.dxcc.latlon(ent)
+        if pos is None or (abs(pos[0] - home[0]) < 0.05 and abs(pos[1] - home[1]) < 0.05):
+            return None
+        return bearing(home, pos)
+
     def _spot_values(self, s, now):
+        b = self._bearing_of(s)
         return (time.strftime("%H:%M", time.gmtime(s["time"])), fmt_age(now - s.get("heard", s["time"])), s["call"],
-                f"{s['freq_khz']:.1f}", s.get("band") or "", self._entity_cell(s),
-                STATUS_LABEL.get(s.get("status", ""), ""), s["snr"], s.get("quality", ""), s.get("mode", "CW"), s["wpm"])
+                f"{s['freq_khz']:.1f}", s.get("mode", "CW"), s.get("band") or "", self._entity_cell(s),
+                "" if b is None else f"{b}°", STATUS_LABEL.get(s.get("status", ""), ""), s["snr"],
+                s.get("quality", ""), s["wpm"])
 
     def _refresh_spots(self):
         tv, now = self.spot_tv, time.time()
         key, rev = self.sort
         rows = [s for s in self.spots_all if self._passes(s)]
+        if key == "dir":
+            for s in rows:
+                b = self._bearing_of(s)
+                s["_dir"] = 999 if b is None else b
         rows.sort(key=SORT_KEYS[key], reverse=rev)
         tv.delete(*tv.get_children())
         self.iid_spot = {}

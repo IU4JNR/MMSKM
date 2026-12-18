@@ -1,4 +1,4 @@
-# SDR Connect MM decoder (1.9)
+# SDR Connect MM decoder (1.9.1)
 
 Decodificatore multimodo e skimmer per **SDRconnect** (SDRplay, 1.0.6 o successiva). Usa la **WebSocket API** di SDRconnect
 (porta 5454) per ricevere il flusso IQ e per controllare frequenza e VFO. Richiede il **Full IQ abilitato** in SDRconnect.
@@ -33,6 +33,7 @@ Il manuale completo è nel menu **Aiuto** e in `docs/`.
 
 ## Novità
 
+- **1.9.1**: tabella Spot DX: il **Modo** segue la frequenza; nuova colonna **Dir °** dopo il Paese con la direzione azimutale (cerchio massimo) dal tuo locatore (Impostazioni → Generale → *Il tuo locatore*, default JN55) verso il centro del paese del nominativo.
 - **1.9**: decodifica **WSPR** (menu delle bande con i dial esatti, scheda WSPR); **Packet HF 300 baud**; **NAVTEX** (SITOR-B) con menu Marittimo; **riconoscimento automatico del modo attivo di default**; **importazione ADIF** ripristinata; **guida in linea in stile Windows** (sommario, indice, ricerca) e **manuale PDF installato** con il programma. Non ancora disponibili: GMDSS/DSC, Olivia, Contestia, DominoEX, Thor; non decodificabili: VARA HF, Winlink (se non su packet AX.25), DV/DMR/C4FM/D-STAR. WSPR, Packet HF e NAVTEX sono provati solo con segnali sintetici.
 - **1.8.2**: i nominativi tornano sul panadapter sopra il triangolino: verde se decodificati almeno 2 volte e presenti nel master, o almeno 3 volte se non nel master; bianco se almeno 2 volte e non nel master; fuori dalle bande radioamatoriali verde dopo 3 decodifiche; icona PayPal ufficiale; rimossa l'importazione del log ADIF (resta l'esportazione).
 - **1.8.1**: pulsante **Buy me a coffee** (icona PayPal) nella barra superiore: apre il tuo conto PayPal.Me.
@@ -47,9 +48,9 @@ Il manuale completo è nel menu **Aiuto** e in `docs/`.
 
 ## Installer Windows
 
-Con GitHub Actions: **Actions → Build SDR Connect MM decoder → Run workflow** (tag `sdrconnect-v1.9`).
+Con GitHub Actions: **Actions → Build SDR Connect MM decoder → Run workflow** (tag `sdrconnect-v1.9.1`).
 Il workflow esegue i collaudi, compila con PyInstaller, crea l'installer Inno Setup
-`SDRConnectMMDecoder-Setup-1.9.exe` e lo allega alla release **SDRConnect MM Decoder V1.9**.
+`SDRConnectMMDecoder-Setup-1.9.1.exe` e lo allega alla release **SDRConnect MM Decoder V1.9.1**.
 
 In locale: Python 3.10+ con tkinter, `pip install -r requirements.txt websockets`, poi
 `python SDRConnectMMDecoder.py`.

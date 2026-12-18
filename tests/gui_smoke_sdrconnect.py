@@ -10,7 +10,7 @@ from test_sdrconnect import FakeSdrConnect
 
 fake = FakeSdrConnect(secs=20, stations=[(-20000, 22, "CQ CQ DE I3ABC I3ABC K ", 1.0)])
 app = App("sdrconnect")
-assert "MM decoder" in app.title() and "1.9" in app.title(), app.title()
+assert "MM decoder" in app.title() and "1.9.1" in app.title(), app.title()
 assert isinstance(app.ctl, SdrConnectController) and app.cfg.telnet_port == 7301
 app.cfg.telnet_port = 0
 app.ctl.wait_s = 2.0
@@ -172,7 +172,7 @@ for k in ("entity", "status", "snr", "qual", "mode", "wpm"):
 assert str(app.spot_tv.column("status", "anchor")) == "center", app.spot_tv.column("status", "anchor")
 assert str(app.spot_tv.column("entity", "anchor")) == "w", app.spot_tv.column("entity", "anchor")
 sp = {"time": 0, "heard": 0, "call": "I3ABC", "freq_khz": 14030.0, "band": "20m", "entity": "Italy", "snr": 10, "wpm": 20}
-cell = app._spot_values(sp, 0)[5]
+cell = app._spot_values(sp, 0)[6]
 assert cell.endswith("Italy") and len(cell) > len("Italy"), cell
 cols.order.remove("snr"); cols.order.insert(0, "snr"); cols.apply()
 assert list(app.spot_tv["displaycolumns"])[0] == "snr"
@@ -215,6 +215,17 @@ hw._switch_lang(); app.update()
 assert app._help_win.lang == "it"
 app._help_win.destroy()
 print("help OK")
+from flexcw import geo as _g
+assert _g.bearing(_g.grid_to_latlon("JN55"), _g.COORDS["United States"]) in range(300, 320)    # Verona -> USA: nord-ovest
+assert abs(_g.bearing(_g.grid_to_latlon("JN55"), _g.COORDS["Japan"]) - 43) < 8                   # Giappone: nord-est
+assert 160 <= _g.bearing(_g.grid_to_latlon("JN55"), _g.COORDS["South Africa"]) <= 190
+assert _g.bearing((45.0, 10.0), (-45.0, 10.0)) == 180 and _g.bearing((0.0, 0.0), (0.0, 10.0)) == 90
+cols = [app.spot_tv.heading(c, "text") for c in app.spot_tv["displaycolumns"]]
+assert cols.index("Modo") == cols.index("kHz") + 1 and cols.index("Dir °") == cols.index("Paese") + 1, cols
+row = app._spot_values(dict(time=1.8e9, call="W1AW", freq_khz=14030.0, mode="CW", band="20m", entity="United States",
+                            snr=20, wpm=25, quality=90), 1.8e9)
+assert row[4] == "CW" and row[6].endswith("United States") and row[7].endswith("°") and 290 <= int(row[7][:-1]) <= 320, row
+print("direzione OK")
 # WSPR: menu bande, modo esclusivo, tab e voce decodificata
 from flexcw import wspr as _w
 assert app.wspr_cb["values"] and "20m" in app.wspr_cb["values"][7]

@@ -1,6 +1,6 @@
 ATTENZIONE: serve il FULL IQ abilitato in SDRconnect (WebSocket API, porta 5454) e il dispositivo avviato (Start).
 
-SDR CONNECT MM DECODER 1.9 - NOTE SPECIFICHE
+SDR CONNECT MM DECODER 1.9.1 - NOTE SPECIFICHE
 (Il manuale illustrato, con note e suggerimenti, e' nella release: Manuale_SDRConnect_MM_Decoder.pdf / .html)
 ==================================================
 Questa edizione usa SDRconnect (SDRplay, versione 1.0.6 o successiva) al posto della radio FlexRadio.
@@ -108,6 +108,9 @@ NOMINATIVI SUL PANADAPTER
 - Verde: in banda ham, nel master e decodificato almeno 2 volte; oppure non nel master ma almeno 3 volte.
 - Bianco: in banda ham, non nel master, almeno 2 volte.
 - Fuori dalle bande ham: verde dopo 3 decodifiche. Il log ADIF non si importa piu' (resta l'esportazione).
+
+NOVITA' 1.9.1
+- Spot DX: il Modo segue la frequenza; colonna Dir (gradi) dopo il Paese: azimut dal tuo locatore (Impostazioni > Generale) verso il paese del nominativo.
 
 NOVITA' 1.9
 - Guida in linea in stile Windows (pulsante Aiuto): sommario, indice, ricerca; manuale PDF installato con il programma.

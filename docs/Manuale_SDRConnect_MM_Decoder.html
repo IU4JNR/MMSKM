@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>SDRConnect MM Decoder 1.9 - Manuale</title>
+<title>SDRConnect MM Decoder 1.9.1 - Manuale</title>
 <style>
 :root{--ink:#1b2430;--mut:#5b6877;--line:#d9e0e8;--acc:#1f6feb}
 *{box-sizing:border-box}
@@ -42,7 +42,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <header class="cover">
 <h1>SDRConnect MM Decoder</h1>
 <p>Skimmer multimodo per SDRconnect (SDRplay): CW, RTTY, PSK, AMTOR/NAVTEX, PACTOR, WSPR, ACARS, VDL2, RDS e Packet (VHF e HF)</p>
-<span class="ver">Manuale · versione 1.9</span>
+<span class="ver">Manuale · versione 1.9.1</span>
 </header>
 
 <div class="tip box"><b class="t">Software gratuito · donazione volontaria</b>
@@ -90,7 +90,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <tr><th>Zona</th><th>Cosa mostra</th></tr>
 <tr><td><b>Panadapter</b></td><td>Spettro della banda decodificata. Ogni canale è indicato da un <b>triangolino vuoto</b> sopra il picco con il livello in dBm. Il triangolino è <b style="color:#1f9d4d">verde</b> quando il segnale è stato decodificato bene (nominativo riconosciuto o testo valido), bianco altrimenti. Una <b>linea sottile e tenue</b> segna il cursore (VFO) di SDRconnect con la frequenza esatta.</td></tr>
 <tr><td><b>Waterfall</b></td><td>Cronologia dello spettro. Doppio clic = sintonizza il VFO di SDRconnect (solo dentro il bandplan).</td></tr>
-<tr><td><b>Spot DX</b></td><td>Ogni nominativo decodificato: ora, età, nominativo, kHz, banda, paese con bandiera, stato (nuovo DXCC / nuova banda / già lavorato), dB, Q%, modo, WPM o baud.</td></tr>
+<tr><td><b>Spot DX</b></td><td>Ogni nominativo decodificato: ora, età, nominativo, kHz, modo, banda, paese con bandiera, <b>direzione in gradi (Dir °)</b>, stato (nuovo DXCC / nuova banda / già lavorato), dB, Q%, modo, WPM o baud.</td></tr>
 <tr><td><b>Canali attivi</b></td><td>Tutti i segnali in decodifica in questo momento con il testo ricevuto.</td></tr>
 <tr><td><b>Spot RBN</b></td><td>Spot del Reverse Beacon Network, in <b style="color:#1f9d4d">verde</b> sul panadapter con nominativo e linea.</td></tr>
 <tr><td><b>ACARS/RDS/PACKET</b></td><td>Messaggi dei decoder a banda larga e Packet.</td></tr>
@@ -249,6 +249,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <tr><th>Impostazione</th><th>Significato</th></tr>
 <tr><td>Nominativo (spotter)</td><td>Il tuo call, usato dal cluster telnet.</td></tr>
 <tr><td>Soglia di rilevamento (dB)</td><td>Quanto un picco deve superare il rumore.</td></tr>
+<tr><td>Il tuo locatore (Maidenhead)</td><td>Serve per la direzione azimutale (colonna Dir °) in Spot DX, es. JN55. L'azimut è calcolato sul cerchio massimo verso il centro del paese del nominativo (con cty.dat, altrimenti una tabella approssimata).</td></tr>
 <tr><td>Correzione livello (dB)</td><td>Trasforma i dBFS in dBm.</td></tr>
 <tr><td>Flusso SDRconnect</td><td>auto / full / lite / compact.</td></tr>
 <tr><td>Tono CW audio Compact</td><td>Tono (Hz) del CW demodulato, solo modo Compact.</td></tr>
@@ -267,6 +268,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <h2 id="s14">14. Novità delle versioni</h2>
 <table>
 <tr><th>Versione</th><th>Novità</th></tr>
+<tr><td><b>1.9.1</b></td><td>Spot DX: Modo dopo la frequenza; nuova colonna Dir ° (azimut) dopo il Paese.</td></tr>
 <tr><td><b>1.9</b></td><td>Decodifica WSPR con menu delle bande e dial esatti e scheda dedicata; Packet HF 300 baud; NAVTEX (SITOR-B) con menu Marittimo; riconoscimento automatico del modo attivo di default; importazione del log ADIF ripristinata; guida in linea in stile Windows (sommario, indice, ricerca) e manuale PDF installato con il programma.</td></tr>
 <tr><td><b>1.8.2</b></td><td>Nominativi sul panadapter con colori in base alle decodifiche e al master; icona PayPal ufficiale.</td></tr>
 <tr><td><b>1.8.1</b></td><td>Pulsante «Buy me a coffee» con l'icona PayPal nella barra superiore.</td></tr>

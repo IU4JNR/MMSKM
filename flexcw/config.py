@@ -15,6 +15,7 @@ def config_dir():
 class Config:
     radio_ip: str = ""
     my_call: str = "N0CALL"
+    my_grid: str = "JN55"                    # il tuo locatore Maidenhead (per la direzione in Spot DX)
     rate: int = 192000          # sample rate DAX IQ (24000/48000/96000/192000)
     iq_channel: int = 1
     iq_endian: str = "auto"     # auto / be / le: ordine dei byte dei float IQ
