@@ -498,6 +498,8 @@ class WideEngine:
         self.pkt_key = None
         self.wspr = None
         self.wspr_key = None
+        self.hfp = None
+        self.hfp_key = None
 
     def start(self):
         self.running = True
@@ -513,7 +515,8 @@ class WideEngine:
 
     def feed(self, iq):
         if not (self.cfg.mode_rds or self.cfg.mode_acars or getattr(self.cfg, 'mode_vdl2', False)
-                or getattr(self.cfg, 'mode_packet', False) or getattr(self.cfg, 'mode_wspr', False)):
+                or getattr(self.cfg, 'mode_packet', False) or getattr(self.cfg, 'mode_wspr', False)
+                or getattr(self.cfg, 'mode_hfpacket', False)):
             return
         try:
             self.q.put_nowait(np.asarray(iq, np.complex64))
@@ -556,6 +559,10 @@ class WideEngine:
             self._packet(x, center, vfo)
         else:
             self.pkt = None
+        if getattr(self.cfg, "mode_hfpacket", False):
+            self._hfpacket(x, center, vfo)
+        else:
+            self.hfp = None
         if getattr(self.cfg, "mode_wspr", False):
             self._wspr(x, center, vfo)
         else:
@@ -669,6 +676,20 @@ class WideEngine:
         self.pkt.feed(x)
         self.stats["packet"] = self.pkt.stats["good"]
 
+    def _hfpacket(self, x, center, vfo):
+        """Packet HF 300 baud: AFSK 1600/1800 Hz in USB sopra il VFO (sotto 30 MHz)."""
+        from .packet import HfPacketChannel
+        fs = self.fs
+        if vfo is None or vfo >= 30e6 or abs(vfo + 1700.0 - center) > fs / 2 - 700.0 or fs < 8000.0:
+            self.hfp = None
+            return
+        key = (center, round(vfo / 50.0))
+        if self.hfp is None or self.hfp_key != key:
+            self.hfp_key = key
+            self.hfp = HfPacketChannel(fs, vfo - center, lambda t, f=vfo: self._pkt_msg(f, t, "PktHF"))
+        self.hfp.feed(x)
+        self.stats["hfpacket"] = self.hfp.stats["good"]
+
     def _wspr(self, x, center, vfo):
         """WSPR: dial = VFO (USB); i segnali stanno 1400-1600 Hz sopra, centro audio a 1500 Hz."""
         from .wspr import WsprChannel
@@ -691,10 +712,10 @@ class WideEngine:
                           snr=r["snr"], dt=r["dt"], grid=r["grid"], dbm=r["dbm"],
                           text=f"{r['call']} {r['grid']} {r['dbm']} dBm  SNR {r['snr']:+d} dB  dT {r['dt']:+.1f} s"))
 
-    def _pkt_msg(self, f, txt):
-        key = ("Packet", f, time.time())
+    def _pkt_msg(self, f, txt, kind="Packet"):
+        key = (kind, f, time.time())
         src = txt.split(">", 1)[0]
-        self.on_item(dict(kind="Packet", key=key, time=time.time(), freq_khz=f / 1000.0, id=src, text=txt, ok=True))
+        self.on_item(dict(kind=kind, key=key, time=time.time(), freq_khz=f / 1000.0, id=src, text=txt, ok=True))
 
     def _vdl2_msg(self, f, r):
         from .vdl2 import describe_avlc

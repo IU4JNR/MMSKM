@@ -62,7 +62,12 @@ class Channel:
     @property
     def mode_label(self):
         if self.mode == "RTTY":
-            return (self.dig.label() if self.dig else "") or "RTTY"
+            lab = (self.dig.label() if self.dig else "") or "RTTY"
+            if lab == "AMTOR-FEC":                      # SITOR-B sulle frequenze NAVTEX
+                from .bands import navtex_of
+                if navtex_of(self.freq) is not None:
+                    return "NAVTEX"
+            return lab
         if self.mode == "PSK":
             return (self.dig.baud_label() if self.dig else "") or "PSK"
         return "CW"

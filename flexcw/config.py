@@ -60,6 +60,7 @@ class Config:
     mode_pactor: bool = True                # PACTOR-I
     mode_acars: bool = True                 # ACARS (VHF aeronautico, AM + MSK 2400)
     mode_packet: bool = True                # Packet AX.25 / APRS 1200 baud (da 30 MHz in su)
+    mode_hfpacket: bool = True              # Packet HF 300 baud (AFSK 1600/1800 Hz in USB sul VFO)
     mode_wspr: bool = False                 # WSPR (solo se scelto con il menu WSPR)
     wspr_dial: float = 0.0                  # frequenza di dial WSPR (Hz) scelta nel menu
     mode_vdl2: bool = True                  # VDL Mode 2 (D8PSK 31.5 kbit/s, 136.975 MHz)
@@ -161,7 +162,7 @@ class Config:
         if self.rtty_baud not in ("auto", "45.45", "50", "75", "100"):
             self.rtty_baud = "auto"
         if not (self.mode_cw or self.mode_rtty or self.mode_psk31 or self.mode_psk63 or self.mode_amtor
-                or self.mode_pactor or self.mode_auto or self.mode_acars or self.mode_rds or self.mode_vdl2 or self.mode_packet or self.mode_wspr):
+                or self.mode_pactor or self.mode_auto or self.mode_acars or self.mode_rds or self.mode_vdl2 or self.mode_packet or self.mode_wspr or self.mode_hfpacket):
             self.mode_cw = True
         from .bands import EXTRA_PLAN
         if self.wide_band not in EXTRA_PLAN:

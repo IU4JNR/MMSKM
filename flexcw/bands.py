@@ -216,3 +216,16 @@ def active_plan(cfg):
 
 def mode_plan(cfg, mode):
     return cfg.bandplan if mode == "CW" else cfg.bandplan_dig
+
+
+# frequenze NAVTEX (kHz): 518 internazionale (inglese), 490 (lingua locale), 4209.5 (tropicale), 424/486 (locali) e HF
+NAVTEX_KHZ = (424.0, 486.0, 490.0, 518.0, 4209.5, 4210.0, 8416.5, 12579.0, 16806.5, 19680.5, 22376.0, 26100.5)
+
+
+def navtex_of(freq_hz, tol_khz=0.35):
+    """Frequenza NAVTEX piu' vicina entro tol_khz (kHz) oppure None."""
+    k = freq_hz / 1000.0
+    for f in NAVTEX_KHZ:
+        if abs(k - f) <= tol_khz:
+            return f
+    return None

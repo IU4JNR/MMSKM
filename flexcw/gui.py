@@ -1089,6 +1089,8 @@ class App(tk.Tk):
 
         bar = ttk.Frame(self, padding=(10, 6, 10, 2))
         bar.pack(fill="x")
+        bar2 = ttk.Frame(self, padding=(10, 0, 10, 2))          # seconda riga: WSPR e Marittimo (la prima e' piena)
+        bar2.pack(fill="x")
         from .bands import EXTRA_PLAN
         self.band_btns = {}
         self._sel = None                 # unico pulsante verde: GEN HF / V/U/SHF / ACARS / VDL2 / RDS
@@ -1112,13 +1114,20 @@ class App(tk.Tk):
             b.pack(side="left", padx=(8 if name == "ACARS" else 1, 1))
             self.wide_btns[key] = b
         from .wspr import band_labels
-        self.wspr_var = tk.StringVar(value="WSPR")
-        self.wspr_cb = ttk.Combobox(bar, textvariable=self.wspr_var, state="readonly", width=11, values=band_labels())
-        self.wspr_cb.pack(side="left", padx=(8, 1))
+        self.wspr_var = tk.StringVar(value="Scegli banda")
+        self.wspr_cb = ttk.Combobox(bar2, textvariable=self.wspr_var, state="readonly", width=12, values=band_labels())
+        ttk.Label(bar2, text="WSPR").pack(side="left", padx=(0, 4))
+        self.wspr_cb.pack(side="left", padx=(0, 1))
         self.wspr_cb.bind("<<ComboboxSelected>>", lambda e: self._wspr_pick(self.wspr_var.get()))
-        ttk.Label(bar, text="  Decodifica").pack(side="left", padx=(14, 4))
+        self.mar_var = tk.StringVar(value="Scegli frequenza")
+        self.mar_cb = ttk.Combobox(bar2, textvariable=self.mar_var, state="readonly", width=16,
+                                   values=[f"NAVTEX {f:g} kHz" for f in (518.0, 490.0, 4209.5, 8416.5, 12579.0, 16806.5)])
+        ttk.Label(bar2, text="Marittimo").pack(side="left", padx=(14, 4))
+        self.mar_cb.pack(side="left", padx=(0, 1))
+        self.mar_cb.bind("<<ComboboxSelected>>", lambda e: self._navtex_pick(self.mar_var.get()))
+        ttk.Label(bar, text="Decodifica").pack(side="left", padx=(8, 3))
         self.mode_var = tk.StringVar(value=MODE_LABELS[self.cfg.decode_mode])
-        cb = ttk.Combobox(bar, textvariable=self.mode_var, state="readonly", width=12,
+        cb = ttk.Combobox(bar, textvariable=self.mode_var, state="readonly", width=10,
                           values=[MODE_LABELS[m] for m in MODES])
         cb.pack(side="left")
         cb.bind("<<ComboboxSelected>>", self._mode_changed)
@@ -1268,6 +1277,7 @@ class App(tk.Tk):
         tv.tag_configure("RDS", foreground="#ffd479")
         tv.tag_configure("VDL2", foreground="#8fe3a2")
         tv.tag_configure("Packet", foreground="#c9a7ff")
+        tv.tag_configure("PktHF", foreground="#e0b0ff")
         tv.tag_configure("bad", foreground="#7d8a97")
         self.wide_tv = tv
         self.wide_rows = {}                      # chiave -> iid
@@ -1582,7 +1592,8 @@ class App(tk.Tk):
                           command=self._modes_changed)
         m.add_separator()
         for key, label in (("mode_cw", "CW"), ("mode_rtty", "RTTY"), ("mode_psk31", "PSK31"),
-                           ("mode_psk63", "PSK63"), ("mode_amtor", "AMTOR / SITOR"), ("mode_pactor", "PACTOR")):
+                           ("mode_psk63", "PSK63"), ("mode_amtor", "AMTOR / SITOR / NAVTEX"), ("mode_pactor", "PACTOR"),
+                           ("mode_hfpacket", "Packet HF 300 baud (USB sul VFO)")):
             v = tk.BooleanVar(value=bool(getattr(self.cfg, key)))
             self.mv[key] = v
             m.add_checkbutton(label=label, variable=v, command=self._modes_changed)
@@ -1615,7 +1626,7 @@ class App(tk.Tk):
         for k, v in self.mv.items():
             setattr(c, k, bool(v.get()))
         if not (c.mode_cw or c.mode_rtty or c.mode_psk31 or c.mode_psk63 or c.mode_amtor or c.mode_pactor
-                or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2 or c.mode_packet or c.mode_wspr):
+                or c.mode_auto or c.mode_acars or c.mode_rds or c.mode_vdl2 or c.mode_packet or c.mode_wspr or c.mode_hfpacket):
             c.mode_cw = True
             self.mv["mode_cw"].set(True)
         c.rtty_baud, c.rtty_reverse = self.baud_var.get(), bool(self.rev_var.get())
@@ -1659,7 +1670,7 @@ class App(tk.Tk):
             self.cfg.wide_band = name
         self._update_band_buttons()
 
-    HF_MODES = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63")
+    HF_MODES = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63", "mode_hfpacket")
     ALL_MODES = HF_MODES + ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet", "mode_wspr")
 
     def _set_modes(self, on_keys, auto=False):
@@ -1719,8 +1730,28 @@ class App(tk.Tk):
         for k, b in getattr(self, "wide_btns", {}).items():
             b.configure(style="BandGreen.TButton" if names[k] == sel else "Band.TButton")
         self._cur_band = cur
-        if not self.cfg.mode_wspr and self.wspr_var.get() != "WSPR":
-            self.wspr_var.set("WSPR")
+        if not self.cfg.mode_wspr and self.wspr_var.get() != "Scegli banda":
+            self.wspr_var.set("Scegli banda")
+        if self.mar_var.get() != "Scegli frequenza" and not (self.cfg.wide_band == "GEN HF" and self.cfg.mode_amtor
+                                                      and not self.cfg.mode_cw):
+            self.mar_var.set("Scegli frequenza")
+
+    def _navtex_pick(self, label):
+        """Menu Marittimo: NAVTEX (SITOR-B) sulla frequenza scelta; solo il decoder AMTOR/SITOR, GEN HF, USB."""
+        try:
+            khz = float(label.split()[1])
+        except (IndexError, ValueError):
+            return
+        self._sel = None
+        self.mar_var.set(label)
+        self._set_modes(("mode_amtor",))
+        self.cfg.wide_band = "GEN HF"
+        self.cfg.save()
+        if self.ctl.connected:
+            threading.Thread(target=self.ctl.preset_navtex, args=(khz,), daemon=True).start()
+        else:
+            self._log(f"NAVTEX {khz:g} kHz selezionato; la sintonia avviene alla connessione")
+        self._update_band_buttons()
 
     def _wspr_pick(self, label):
         """Menu WSPR: porta SDRconnect sul dial della banda scelta (USB) e attiva solo la decodifica WSPR."""
@@ -1729,6 +1760,7 @@ class App(tk.Tk):
         if hz is None:
             return
         self._sel = None
+        self.wspr_var.set(label)
         self._set_modes(("mode_wspr",))
         self.cfg.wspr_dial = float(hz)
         self.cfg.save()

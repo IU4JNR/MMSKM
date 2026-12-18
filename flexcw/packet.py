@@ -200,3 +200,91 @@ class PacketChannel:
                 c -= SPB
                 h.push_raw(s)
         self.c, self.last = c, last
+
+
+# ------------------------------------------------------------------------------------------ packet HF 300 baud
+HF_BAUD = 300.0
+HF_FS = 2400.0                    # frequenza interna (8 campioni per bit)
+HF_SPB = 8
+HF_CENTER = 1700.0                # toni 1600 / 1800 Hz (shift 200 Hz) in USB sopra il VFO
+
+
+def hf_afsk_iq(frame, fs, off_hz=0.0, flags=40, tail=8, f_err=0.0, polarity=1):
+    """Segnale complesso di prova: packet HF 300 baud, toni a off_hz + 1600/1800 Hz (USB)."""
+    bits = [0, 1, 1, 1, 1, 1, 1, 0] * flags
+    data = [(b >> i) & 1 for b in frame for i in range(8)]
+    ones = 0
+    for b in data:
+        bits.append(b)
+        ones = ones + 1 if b else 0
+        if ones == 5:
+            bits.append(0)
+            ones = 0
+    bits += [0, 1, 1, 1, 1, 1, 1, 0] * tail
+    level, tone = 1, []
+    for b in bits:
+        if b == 0:
+            level ^= 1
+        tone.append(1600.0 if (level if polarity > 0 else 1 - level) else 1800.0)
+    f = off_hz + f_err + np.repeat(np.array(tone), int(round(fs / HF_BAUD)))
+    return np.exp(2j * math.pi * np.cumsum(f) / fs).astype(np.complex64)
+
+
+class HfPacketChannel:
+    """Packet AX.25 a 300 baud in USB sul VFO (AFSK 1600/1800 Hz, es. 14.103 MHz): stessa catena HDLC/CRC del VHF.
+    off_hz = frequenza del VFO rispetto al centro del flusso IQ."""
+
+    def __init__(self, fs, off_hz, on_msg):
+        from .wide import Decimating, Resampler, kaiser_lp
+        self.fs, self.off, self.on_msg = float(fs), float(off_hz), on_msg
+        d1 = max(1, int(self.fs // 9600))
+        fa = self.fs / d1
+        t1 = int(min(1201, max(63, 4.0 * self.fs / 1500.0))) | 1
+        self.s1 = Decimating(kaiser_lp(1000.0, self.fs, t1, 7.0), d1) if d1 > 1 else None
+        m = max(1, int(fa // HF_FS))
+        self.s2 = Decimating(kaiser_lp(450.0, fa, 129, 7.0), m)
+        self.rs = Resampler(fa / m, HF_FS)
+        self.phase = 0.0
+        self.mean = 0.0
+        n = np.arange(HF_SPB)
+        self.k1 = np.exp(2j * math.pi * 100.0 * n / HF_FS)     # correlatori sui toni 1600 / 1800 Hz (±100 Hz dal centro)
+        self.k2 = np.exp(-2j * math.pi * 100.0 * n / HF_FS)
+        self.tail = np.zeros(HF_SPB - 1, np.complex128)
+        self.hdlc = Hdlc(self._frame)
+        self.c = 0.0
+        self.last = 1
+        self.stats = dict(frames=0, good=0, bad=0)
+
+    _frame = PacketChannel._frame
+
+    def feed(self, x):
+        n = len(x)
+        w = -2 * math.pi * (self.off + HF_CENTER) / self.fs
+        y = np.asarray(x, np.complex128) * np.exp(1j * (self.phase + w * np.arange(n)))
+        self.phase = (self.phase + w * n) % (2 * math.pi)
+        if self.s1 is not None:
+            y = self.s1.feed(y)
+        y = self.s2.feed(y)
+        u = self.rs.feed(y)
+        if len(u) < 2:
+            return
+        a = np.concatenate([self.tail, u])
+        self.tail = a[-(HF_SPB - 1):]
+        win = np.lib.stride_tricks.sliding_window_view(a, HF_SPB)
+        em = np.abs(win @ self.k1) ** 2                       # energia del tono a -100 Hz (1600)
+        es = np.abs(win @ self.k2) ** 2                       # energia del tono a +100 Hz (1800)
+        d = (es - em) / (es + em + 1e-12)
+        h = self.hdlc
+        c, last, mean = self.c, self.last, self.mean
+        k = 1.0 / (HF_FS * 0.5)
+        for v in d:
+            mean += k * (v - mean)                             # segue eventuali squilibri di sintonia
+            s = 1 if v > mean else 0
+            if s != last:
+                c -= 0.3 * (c - HF_SPB / 2.0)
+                last = s
+            c += 1.0
+            if c >= HF_SPB:
+                c -= HF_SPB
+                h.push_raw(s)
+        self.c, self.last, self.mean = c, last, mean

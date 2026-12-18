@@ -108,7 +108,7 @@ for i in range(20):
     app.update(); time.sleep(0.05)
 assert greens() == [], greens()
 # selezione dei modi per banda: HF -> solo CW/RTTY/PACTOR/AMTOR/PSK31/PSK63; V/U/SHF -> solo Packet; pulsanti -> solo quel decoder
-HF = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63")
+HF = ("mode_cw", "mode_rtty", "mode_pactor", "mode_amtor", "mode_psk31", "mode_psk63", "mode_hfpacket")
 VHF = ("mode_acars", "mode_vdl2", "mode_rds", "mode_packet")
 
 
@@ -218,8 +218,13 @@ app._wspr_item(dict(kind="WSPR", key=("WSPR", 1, "IU4JNR", 1), time=1800000000.0
 app.update()
 assert app.wspr_tv.get_children() and "IU4JNR" in app.wspr_tv.item(app.wspr_tv.get_children()[0], "values")
 app._band("40m"); app.update()
-assert app.wspr_var.get() == "WSPR" and not app.cfg.mode_wspr
+assert app.wspr_var.get() == "Scegli banda" and not app.cfg.mode_wspr
 print("WSPR GUI OK")
+app.mar_var.set("NAVTEX 518 kHz"); app._navtex_pick("NAVTEX 518 kHz"); app.update()
+assert app.cfg.mode_amtor and not app.cfg.mode_cw and app.cfg.wide_band == "GEN HF" and app.mar_var.get() == "NAVTEX 518 kHz"
+app._band("20m"); app.update()
+assert app.mar_var.get() == "Scegli frequenza"
+print("NAVTEX GUI OK")
 print("tabella Spot DX OK")
 app._toggle(); app.update()
 app.destroy()
