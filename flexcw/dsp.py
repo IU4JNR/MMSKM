@@ -55,6 +55,7 @@ class Channel:
         self.pl = 1.0            # frazione (EMA) di caratteri plausibili
         self.nch = 0             # caratteri plausibili decodificati
         self.since = t
+        self.pinned = False      # canale aperto a mano (finestra di decodifica): non scade e non viene scartato
         self.on_since = None     # da quando la portante e' sempre accesa (spur senza manipolazione)
 
     @property
@@ -313,7 +314,9 @@ class SkimmerEngine:
         for k in [k for k, v in self.cand_seen.items() if t - v[1] > 2.0]:
             del self.cand_seen[k]
         for cid in self.dead:
-            self.channels.pop(cid, None)
+            c = self.channels.get(cid)
+            if c is not None and not c.pinned:
+                self.channels.pop(cid, None)
         self.dead = set()
         self._detect_dig(a, nf, mx, thr)
         for b in cand:
@@ -344,10 +347,45 @@ class SkimmerEngine:
             ch.freq = self.center + (ch.afc - N // 2) * self.df
         self._check_dig(t)
         for cid in [i for i, c in self.channels.items()
-                    if t - c.last_seen > self.cfg.channel_timeout]:
+                    if t - c.last_seen > self.cfg.channel_timeout and not c.pinned]:
             c = self.channels.pop(cid)
             if c.word and self.on_word:
                 self._finish_word(c)
+
+    def filter_half(self):
+        """Semi-larghezza (in bin) del filtro di decodifica CW: larghezza = (2h+1) bin da ~47 Hz."""
+        bw = float(getattr(self.cfg, "cw_bw", 150.0))
+        return int(np.clip(round((bw / self.df - 1.0) / 2.0), 0, 6))
+
+    def add_manual(self, freq_hz):
+        """Apre (o aggancia) un canale CW alla frequenza data anche se non c'e' ancora un segnale:
+        resta attivo finche' la finestra di decodifica e' aperta. Restituisce (id, freq) o None."""
+        with self.lock:
+            if self.avg is None:
+                return None
+            N = self.N
+            b = int(round((freq_hz - self.center) / self.df)) + N // 2
+            if not 3 <= b < N - 3:
+                return None
+            for c in self.channels.values():
+                if c.mode == "CW" and abs(c.bin - b) <= 2:
+                    c.pinned = True
+                    return c.id, c.freq
+            ch = Channel(b, self.clock)
+            ch.dec = KeyDecoder(self.dt)
+            ch.pinned = True
+            ch.afc = float(b)
+            ch.freq = self.center + (b - N // 2) * self.df
+            ch.hi = float(np.sqrt(2.0 * self.avg[b - 1:b + 2].sum()))
+            self.channels[ch.id] = ch
+            return ch.id, ch.freq
+
+    def unpin(self, cid):
+        with self.lock:
+            c = self.channels.get(cid)
+            if c is not None:
+                c.pinned = False
+                c.last_seen = self.clock
 
     def _narrow(self, a, b):
         """Un tono CW e' stretto: a 3-4 bin (140-190 Hz) di distanza lo spettro e' molto piu' basso del picco.
@@ -377,14 +415,16 @@ class SkimmerEngine:
 
     def _decode(self, P):
         nf = self.nf
+        h = self.filter_half()
         for ch in list(self.channels.values()):
             if ch.mode != "CW":
                 continue
             b = ch.bin
-            a = np.sqrt(P[:, b - 1:b + 2].sum(axis=1))
+            lo, hi = max(b - h, 0), min(b + h + 1, P.shape[1])      # filtro di decodifica: 2h+1 bin
+            a = np.sqrt(P[:, lo:hi].sum(axis=1))
             top = float(np.partition(a, -3)[-3])
             ch.hi = 0.4 * ch.hi + 0.6 * top if top > ch.hi else 0.985 * ch.hi + 0.015 * top
-            n = float(np.sqrt(nf[b - 1:b + 2].sum()))
+            n = float(np.sqrt(nf[lo:hi].sum()))
             ch.noise = n
             ch.snr = 20 * np.log10(max(ch.hi, 1e-12) / max(n, 1e-12))
             if ch.hi < 2.0 * n:
@@ -394,7 +434,7 @@ class SkimmerEngine:
             if float(a.min()) > tlo:                      # tutto il blocco e' "acceso": portante senza manipolazione
                 if ch.on_since is None:
                     ch.on_since = self.clock
-                elif self.clock - ch.on_since > SPUR_S:     # segnale spurio / battimento: non e' CW
+                elif self.clock - ch.on_since > SPUR_S and not ch.pinned:     # segnale spurio / battimento: non e' CW
                     self.ignored[ch.bin] = self.clock + 120.0
                     self.dead.add(ch.id)
                     continue
@@ -410,7 +450,7 @@ class SkimmerEngine:
         ch.raw = (ch.raw + txt)[-4000:]
         ch.rawn += len(txt)
         qmin = getattr(self.cfg, "min_quality", 0.0)
-        if ch.dec.letters >= 10 and ch.dec.quality < 0.6 * qmin:
+        if ch.dec.letters >= 10 and ch.dec.quality < 0.6 * qmin and not ch.pinned:
             self.ignored[ch.bin] = self.clock + 30.0       # blocca il rumore per 30 s
             self.dead.add(ch.id)
         if ch.dec.letters >= 6 and ch.dec.quality < qmin:

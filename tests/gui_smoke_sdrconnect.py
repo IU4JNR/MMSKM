@@ -10,7 +10,7 @@ from test_sdrconnect import FakeSdrConnect
 
 fake = FakeSdrConnect(secs=20, stations=[(-20000, 22, "CQ CQ DE I3ABC I3ABC K ", 1.0)])
 app = App("sdrconnect")
-assert "MM decoder" in app.title() and "1.7.2" in app.title(), app.title()
+assert "MM decoder" in app.title() and "1.7.3" in app.title(), app.title()
 assert isinstance(app.ctl, SdrConnectController) and app.cfg.telnet_port == 7301
 app.cfg.telnet_port = 0
 app.ctl.wait_s = 2.0
@@ -138,6 +138,20 @@ assert app._autotune(14090.1) == 14090.1                        # PSK: non e' CW
 assert app._autotune(14050.0) == 14050.0                        # nessun segnale vicino
 assert app.cfg.autotune is False and app.v_autotune.get() is False
 print("autotune OK")
+wait(lambda: app.ctl.engine is not None and app.ctl.engine.avg is not None, 8)
+assert app.v_bw.get() == "150 Hz" and app.cfg.cw_bw == 150.0
+app.v_bw.set("250 Hz"); app.cfg.cw_bw = float(app.v_bw.get().split()[0])
+assert app.cfg.cw_bw == 250.0
+app._snap = None
+n0 = len(app.decoders)
+app.open_decoder_at(app.ctl.engine.center + 15000.0)         # nessun segnale rilevato: la finestra si apre lo stesso
+app.update()
+assert len(app.decoders) == n0 + 1 and app.decoders[-1].alive, "finestra non aperta senza segnale"
+cid = app.decoders[-1].chan_id
+assert cid in app.ctl.engine.channels and app.ctl.engine.channels[cid].pinned
+app.decoders[-1].close(); app.update()
+assert not app.ctl.engine.channels[cid].pinned if cid in app.ctl.engine.channels else True
+print("finestra di decodifica senza segnale + filtro OK")
 app._toggle(); app.update()
 app.destroy()
 print("OK")

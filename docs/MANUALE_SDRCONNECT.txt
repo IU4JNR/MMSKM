@@ -1,6 +1,6 @@
 ATTENZIONE: serve il FULL IQ abilitato in SDRconnect (WebSocket API, porta 5454) e il dispositivo avviato (Start).
 
-SDR CONNECT MM DECODER 1.7.2 - NOTE SPECIFICHE
+SDR CONNECT MM DECODER 1.7.3 - NOTE SPECIFICHE
 ==================================================
 Questa edizione usa SDRconnect (SDRplay, versione 1.0.6 o successiva) al posto della radio FlexRadio.
 Funzionamento identico a Flex CW Skimmer (CW, RTTY, PSK31/63, AMTOR/SITOR, PACTOR, riconoscimento
@@ -83,3 +83,9 @@ AUTOTUNE E SEGNALI SPURI
 - Casella Autotune (accanto ad AFC): con la casella attiva, il doppio clic sul panadapter porta il VFO sulla frequenza
   esatta del segnale CW o RTTY rilevato piu' vicino (entro 300 Hz); se non c'e' nulla, sintonizza dove hai cliccato.
 - Portanti fisse (mai manipolate per piu' di 3 secondi) e rumore a larga banda non vengono decodificati.
+
+FINESTRA DI DECODIFICA E FILTRO
+- Tasto destro sul panadapter: apre la finestra di decodifica CW alla frequenza cliccata, anche se non c'e' ancora un
+  segnale rilevato; il canale resta attivo finche' la finestra e' aperta.
+- Nella barra, "Filtro": larghezza del filtro di decodifica CW (50, 150, 250, 350, 500 Hz). Piu' stretto = meno rumore
+  e meno interferenze, ma richiede un segnale stabile; piu' largo tollera la deriva.

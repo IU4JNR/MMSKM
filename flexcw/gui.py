@@ -34,6 +34,7 @@ ACCENT = "#4cc2ff"
 GOOD = "#3fb950"
 WARN = "#e3b341"
 ORANGE = "#ff9f0a"
+BW_CHOICES = (50, 150, 250, 350, 500)    # larghezze del filtro di decodifica CW (Hz)
 VFO_COL = "#ffffff"       # testo della frequenza del VFO
 VFO_LINE = "#6a727e"      # linea sottile del VFO: bianco molto trasparente
 BAD = "#f85149"
@@ -532,6 +533,10 @@ class DecoderWindow(tk.Toplevel):
 
     def close(self):
         self.alive = False
+        try:
+            self.app.ctl.unpin_channel(self.chan_id)
+        except Exception:
+            pass
         self.destroy()
 
     def clear(self):
@@ -974,8 +979,14 @@ class App(tk.Tk):
         cb.pack(side="left")
         cb.bind("<<ComboboxSelected>>", self._mode_changed)
         self._build_modes_menu(bar)
-        self.range_lbl = ttk.Label(bar, text="", style="Muted.TLabel", width=30)   # troncato: lascia posto ad AFC e Autotune
-        self.range_lbl.pack(side="left", padx=4)
+        ttk.Label(bar, text="Filtro").pack(side="left", padx=(8, 2))
+        self.v_bw = tk.StringVar(value=f"{int(self.cfg.cw_bw)} Hz")
+        bwc = ttk.Combobox(bar, textvariable=self.v_bw, state="readonly", width=7,
+                           values=[f"{b} Hz" for b in BW_CHOICES])
+        bwc.pack(side="left")
+        bwc.bind("<<ComboboxSelected>>", lambda e: setattr(self.cfg, "cw_bw", float(self.v_bw.get().split()[0])))
+        self.range_lbl = ttk.Label(bar, text="", style="Muted.TLabel", width=9)   # troncato: lascia posto ad AFC e Autotune
+        # self.range_lbl non e' visibile nella barra (poco spazio): il bandplan attivo e' nel menu Decodifica e nel log
         self.cursor_lbl = ttk.Label(bar, text="", font=FONT_MONO)
         self.cursor_lbl.pack(side="right")
         self.v_spec = tk.BooleanVar(value=self.cfg.show_spec)
@@ -1683,13 +1694,20 @@ class App(tk.Tk):
     # ------------------------------------------- finestre di decodifica flottanti
     def open_decoder_at(self, freq_hz):
         snap = self._snap
-        if not snap or not snap["channels"]:
-            self._log("Finestra di decodifica: nessun segnale CW attivo")
-            return
-        ch = min(snap["channels"], key=lambda c: abs(c["freq"] - freq_hz))
-        if abs(ch["freq"] - freq_hz) > 400.0:
-            self._log(f"Finestra di decodifica: nessun segnale entro 400 Hz da {freq_hz / 1000:.2f} kHz")
-            return
+        ch = None
+        if snap and snap["channels"]:
+            ch = min(snap["channels"], key=lambda c: abs(c["freq"] - freq_hz))
+            if abs(ch["freq"] - freq_hz) > 400.0:
+                ch = None
+        if ch is None:                    # nessun segnale rilevato: la finestra si apre comunque, a quella frequenza
+            r = self.ctl.add_manual_channel(freq_hz) if hasattr(self.ctl, "add_manual_channel") else None
+            if r is None:
+                self._log("Finestra di decodifica: non disponibile a questa frequenza")
+                return
+            ch = dict(id=r[0], freq=r[1], rawn=0, raw="", mode="CW", call="", wpm=0.0, snr=0.0, good=0.0)
+        else:
+            if hasattr(self.ctl, "add_manual_channel"):                    # il canale resta aperto finche' c'e' la finestra
+                self.ctl.add_manual_channel(ch["freq"])
         for w in self.decoders:
             if w.alive and w.chan_id == ch["id"]:
                 w.lift()

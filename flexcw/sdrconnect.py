@@ -426,6 +426,15 @@ class SdrConnectController(Controller):
             return vfo - bw, vfo
         return vfo - bw / 2.0, vfo + bw / 2.0
 
+    def add_manual_channel(self, freq_hz):
+        eng = self.engine
+        return eng.add_manual(freq_hz) if eng else None
+
+    def unpin_channel(self, cid):
+        eng = self.engine
+        if eng:
+            eng.unpin(cid)
+
     def go_band(self, name):
         plan = active_plan(self.cfg)
         if not self.connected or name not in plan:
