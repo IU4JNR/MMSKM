@@ -1,6 +1,7 @@
 ATTENZIONE: serve il FULL IQ abilitato in SDRconnect (WebSocket API, porta 5454) e il dispositivo avviato (Start).
 
 SDR CONNECT MM DECODER 1.8 - NOTE SPECIFICHE
+(Il manuale illustrato, con note e suggerimenti, e' nella release: Manuale_SDRConnect_MM_Decoder.pdf / .html)
 ==================================================
 Questa edizione usa SDRconnect (SDRplay, versione 1.0.6 o successiva) al posto della radio FlexRadio.
 Funzionamento identico a Flex CW Skimmer (CW, RTTY, PSK31/63, AMTOR/SITOR, PACTOR, riconoscimento
@@ -28,9 +29,7 @@ automatico, bandplan, DXCC, master): cambiano solo la sorgente e i comandi.
   cluster telnet (porta 7301, per non confliggere con Flex CW Skimmer) e nell'esportazione ADIF/CSV.
 - Non servono firewall ne' stream DAX: basta la connessione WebSocket (TCP).
 - Impostazioni: rate, canale DAX ed endian non esistono in questa edizione.
-- Edizione BETA: formato esatto dei dati IQ e comandi secondo la documentazione pubblica
-  della WebSocket API di SDRconnect; non ancora provata con un RSP reale. Segnala nel Log
-  (scheda "Log") eventuali messaggi di diagnostica.
+- Segnala nel Log (scheda "Log") eventuali messaggi di diagnostica.
 
 RILEVAMENTO DEI SEGNALI E MARCATORI
 - I canali decodificati sono indicati sul panadapter da un triangolino bianco vuoto sopra il picco, con il livello. Il livello e' in dBFS
@@ -56,13 +55,13 @@ BANDE GEN HF E V/U/SHF, CURSORE VFO
   la finestra IQ (~192 kHz) attorno alla frequenza centrale di SDRconnect, ovunque ti trovi: sintonizza SDRconnect dove vuoi.
   Un secondo clic sul pulsante lo deseleziona e si torna al bandplan delle bande radioamatoriali. I limiti (0-30000 e
   30000-2000000 kHz) si modificano in Impostazioni > Bandplan e decodifica.
-- Sul waterfall e sullo spettro una linea rosa mostra il cursore (VFO) di SDRconnect con la frequenza esatta, es. 14060.000 kHz.
+- Sul waterfall e sullo spettro una linea sottile e tenue mostra il cursore (VFO) di SDRconnect con la frequenza esatta, es. 14060.000 kHz.
 
 ACARS, VDL MODE 2 E RDS (Wide FM)
 - I pulsanti ACARS, VDL2 e RDS attivano il solo decoder scelto e portano SDRconnect sul preset (frequenza, modo e banda IQ). ACARS: 131.725 MHz, 1 MS/s; VDL2: 136.975 MHz, 1 MS/s; RDS: 100 MHz, 10 MS/s; GEN HF: 250 kS/s; bande radioamatoriali: 125 kS/s.
   ACARS porta SDRconnect a 131.725 MHz
   in AM; VDL2 a 136.975 MHz in AM; RDS a 100 MHz in WFM. Dopo il preset il modo non viene piu' cambiato: puoi spostare la frequenza liberamente.
-- Dalla 1.2.1 tutti i modi (CW, RTTY, PSK31/63, AMTOR, PACTOR, ACARS, RDS) sono attivi di default; la prima volta che si
+- Tutti i modi (CW, RTTY, PSK31/63, AMTOR, PACTOR, ACARS, RDS) sono attivi di default; la prima volta che si
   avvia la nuova versione le impostazioni vecchie vengono portate a "tutti attivi" (poi si possono disattivare dal menu Modi).
 - Si attivano dal menu Modi (o Impostazioni > RTTY / PSK). I risultati sono nella scheda "ACARS/RDS/PACKET".
 - VDL Mode 2: D8PSK a 10500 simboli/s (31.5 kbit/s) su canali da 25 kHz (136.975 MHz e altri tra 136.7 e 137 MHz). Si decodifica il

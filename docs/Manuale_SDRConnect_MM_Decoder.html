@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>SDRConnect MM Decoder 1.8 - Manuale</title>
+<style>
+:root{--ink:#1b2430;--mut:#5b6877;--line:#d9e0e8;--acc:#1f6feb}
+*{box-sizing:border-box}
+body{font:15px/1.55 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);margin:0;background:#f4f6f9}
+.page{max-width:900px;margin:0 auto;background:#fff;padding:0 44px 40px}
+header.cover{margin:0 -44px 28px;padding:38px 44px 30px;background:linear-gradient(135deg,#0d1b2a,#1b3a5c 60%,#1f6feb);color:#fff}
+header.cover h1{margin:0 0 6px;font-size:32px;letter-spacing:.3px}
+header.cover p{margin:0;opacity:.9;font-size:16px}
+header.cover .ver{display:inline-block;margin-top:14px;padding:3px 12px;border-radius:99px;background:rgba(255,255,255,.18);font-weight:600}
+h2{margin:34px 0 10px;padding:8px 14px;border-left:6px solid var(--acc);background:#eef4ff;font-size:21px;border-radius:0 6px 6px 0}
+h3{margin:22px 0 6px;font-size:17px;color:#0d3b8c}
+p{margin:8px 0}
+ul,ol{margin:8px 0 8px 22px;padding:0}li{margin:3px 0}
+code,kbd{font:13px Consolas,"DejaVu Sans Mono",monospace;background:#eef1f5;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+kbd{background:#fff;border-bottom-width:2px}
+.toc{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:12px 20px;columns:2}
+.toc a{color:var(--acc);text-decoration:none;display:block;padding:2px 0}
+.box{margin:14px 0;padding:10px 16px 10px 16px;border-radius:8px;border:1px solid;border-left-width:7px;page-break-inside:avoid}
+.box b.t{display:block;font-size:12.5px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:2px}
+.box p:last-child{margin-bottom:2px}
+.note{background:#eaf3ff;border-color:#9cc4f5;border-left-color:#1f6feb}.note b.t{color:#1257c4}
+.tip{background:#e9f8ee;border-color:#a6dcb7;border-left-color:#1f9d4d}.tip b.t{color:#16793b}
+.warn{background:#fff6e0;border-color:#f0cf85;border-left-color:#e69d00}.warn b.t{color:#a86b00}
+.limit{background:#fdecec;border-color:#f0b3b3;border-left-color:#d23b3b}.limit b.t{color:#b02525}
+.new{background:#f2ecff;border-color:#cbb8f2;border-left-color:#7a4fd6}.new b.t{color:#5b34ad}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#0d2a52;color:#fff}tr:nth-child(even) td{background:#f7f9fc}
+.btn{display:inline-block;padding:0 9px;border-radius:5px;background:#26354a;color:#fff;font-size:13px;font-weight:600}
+.btn.g{background:#1f9d4d}
+footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+@media print{body{background:#fff}.page{padding:0 8px;max-width:none}header.cover{margin:0 -8px 20px}h2{page-break-after:avoid}}
+</style>
+</head>
+<body><div class="page">
+
+<header class="cover">
+<h1>SDRConnect MM Decoder</h1>
+<p>Skimmer multimodo per SDRconnect (SDRplay): CW, RTTY, PSK, AMTOR, PACTOR, ACARS, VDL2, RDS e Packet</p>
+<span class="ver">Manuale · versione 1.8</span>
+</header>
+
+<div class="box note"><b class="t">Come leggere questo manuale</b>
+<p>Quattro tipi di riquadro ti guidano: <b style="color:#1257c4">blu = nota</b>, <b style="color:#16793b">verde = suggerimento</b>,
+<b style="color:#a86b00">giallo = attenzione</b>, <b style="color:#b02525">rosso = limite o funzione da verificare</b>, <b style="color:#5b34ad">viola = novità</b>.</p></div>
+
+<div class="toc">
+<a href="#s1">1. Requisiti e collegamento</a>
+<a href="#s2">2. La finestra principale</a>
+<a href="#s3">3. Bande, preset e pulsanti</a>
+<a href="#s4">4. Modi di decodifica</a>
+<a href="#s5">5. Rilevamento, filtro, AFC e Autotune</a>
+<a href="#s6">6. Finestre di decodifica</a>
+<a href="#s7">7. Tabella Spot DX e personalizzazione</a>
+<a href="#s8">8. Full IQ, IQ Lite e Compact</a>
+<a href="#s9">9. ACARS, VDL2, RDS e Packet</a>
+<a href="#s10">10. Impostazioni principali</a>
+<a href="#s11">11. Problemi frequenti</a>
+<a href="#s12">12. Novità delle versioni</a>
+</div>
+
+<h2 id="s1">1. Requisiti e collegamento</h2>
+<ul>
+<li>SDRconnect di SDRplay versione <b>1.0.6 o successiva</b>, con un dispositivo RSP avviato (pulsante <i>Start</i>) oppure la versione <i>headless</i>.</li>
+<li>La <b>WebSocket API</b> di SDRconnect ascolta sulla porta <code>5454</code>.</li>
+<li>Nel campo <b>SDRconnect (host:porta)</b> lascia <code>127.0.0.1:5454</code> (stesso PC) oppure scrivi l'indirizzo di un altro PC, ad esempio <code>192.168.1.20:5454</code>, quindi premi <span class="btn">Connetti</span>.</li>
+</ul>
+<div class="warn box"><b class="t">Attenzione · Full IQ</b>
+<p>Per l'uso normale serve il <b>Full IQ</b> abilitato in SDRconnect. Con connessioni remote a banda ridotta vedi il capitolo 8 (IQ Lite e Compact).</p></div>
+<p>Dopo la connessione il programma abilita il flusso IQ e per circa 3 secondi misura la frequenza di campionamento. Nel <b>Log</b> compare per esempio <code>Flusso IQ: 0.250 MHz, decimazione 1 -> 250000 Hz</code>.</p>
+<div class="tip box"><b class="t">Suggerimento</b>
+<p>Se il Log mostra «NESSUN dato IQ ricevuto», controlla che il dispositivo sia avviato in SDRconnect e che la WebSocket API sia attiva.</p></div>
+<div class="note box"><b class="t">Nota · cartella delle impostazioni</b>
+<p>Le impostazioni sono salvate in <code>%APPDATA%\FlexCWSkimmer\config_sdrconnect.json</code>. Gli spot non vengono inviati a SDRconnect (non ha un panadapter a spot): restano nell'elenco, nel cluster telnet (porta 7301) e nell'esportazione ADIF/CSV.</p></div>
+
+<h2 id="s2">2. La finestra principale</h2>
+<table>
+<tr><th>Zona</th><th>Cosa mostra</th></tr>
+<tr><td><b>Panadapter</b></td><td>Spettro della banda decodificata. Ogni canale è indicato da un <b>triangolino vuoto</b> sopra il picco con il livello in dBm. Il triangolino è <b style="color:#1f9d4d">verde</b> quando il segnale è stato decodificato bene (nominativo riconosciuto o testo valido), bianco altrimenti. Una <b>linea sottile e tenue</b> segna il cursore (VFO) di SDRconnect con la frequenza esatta.</td></tr>
+<tr><td><b>Waterfall</b></td><td>Cronologia dello spettro. Doppio clic = sintonizza il VFO di SDRconnect (solo dentro il bandplan).</td></tr>
+<tr><td><b>Spot DX</b></td><td>Ogni nominativo decodificato: ora, età, nominativo, kHz, banda, paese con bandiera, stato (nuovo DXCC / nuova banda / già lavorato), dB, Q%, modo, WPM o baud.</td></tr>
+<tr><td><b>Canali attivi</b></td><td>Tutti i segnali in decodifica in questo momento con il testo ricevuto.</td></tr>
+<tr><td><b>Spot RBN</b></td><td>Spot del Reverse Beacon Network, in <b style="color:#1f9d4d">verde</b> sul panadapter con nominativo e linea.</td></tr>
+<tr><td><b>ACARS/RDS/PACKET</b></td><td>Messaggi dei decoder a banda larga e Packet.</td></tr>
+<tr><td><b>Log</b></td><td>Messaggi di servizio e diagnostica.</td></tr>
+</table>
+<div class="tip box"><b class="t">Suggerimento · zoom</b>
+<p>Rotella del mouse = zoom attorno al cursore; trascinando con il tasto sinistro sposti la vista ingrandita. I pulsanti <kbd>+</kbd> <kbd>−</kbd> <kbd>1:1</kbd> zoomano al centro o tornano alla vista intera.</p></div>
+<div class="note box"><b class="t">Nota · livello in dBm</b>
+<p>Il livello mostrato è in dBFS del panadapter più la <b>Correzione livello (dB)</b> (Impostazioni → Generale). Con correzione 0 vedi dBFS; impostala per ottenere dBm calibrati.</p></div>
+
+<h2 id="s3">3. Bande, preset e pulsanti</h2>
+<p>Le bande radioamatoriali 160–10 m si scelgono dalla lista a tendina <b>Banda</b>. Accanto ci sono i pulsanti <span class="btn">GEN HF</span> <span class="btn">V/U/SHF</span> <span class="btn">ACARS</span> <span class="btn">VDL2</span> <span class="btn">RDS</span>: <b>solo uno alla volta è verde</b> (quello selezionato). Un secondo clic su GEN HF o V/U/SHF lo deseleziona.</p>
+<table>
+<tr><th>Selezione</th><th>Frequenza</th><th>Modo SDRconnect</th><th>Banda IQ</th><th>Decoder abilitati</th></tr>
+<tr><td>Bande 160–10 m</td><td>ultima usata</td><td>CW</td><td>125 kS/s</td><td>CW, RTTY, PACTOR, AMTOR, PSK31, PSK63</td></tr>
+<tr><td>GEN HF</td><td>–</td><td>USB</td><td>250 kS/s</td><td>come sopra, senza bandplan</td></tr>
+<tr><td>V/U/SHF</td><td>144.800 MHz</td><td>NFM</td><td>250 kS/s</td><td>Packet</td></tr>
+<tr><td>ACARS</td><td>131.725 MHz</td><td>AM</td><td>1 MS/s</td><td>solo ACARS</td></tr>
+<tr><td>VDL2</td><td>136.975 MHz</td><td>AM</td><td>1 MS/s</td><td>solo VDL2</td></tr>
+<tr><td>RDS</td><td>100 MHz</td><td>WFM</td><td>10 MS/s</td><td>solo RDS</td></tr>
+</table>
+<div class="note box"><b class="t">Nota</b>
+<p>Dopo un preset il modo non viene più toccato: puoi spostare la frequenza liberamente. Il menu <b>Modi</b> permette di cambiare a mano i decoder attivi.</p></div>
+<div class="tip box"><b class="t">Suggerimento · bandplan</b>
+<p>Il menu <b>Decodifica</b> sceglie dove decodificare: <i>Bandplan</i> (solo le zone CW/digitali del bandplan) oppure tutta la finestra IQ. I limiti di GEN HF e V/U/SHF si modificano in Impostazioni → Bandplan e decodifica.</p></div>
+<div class="note box"><b class="t">Nota · cambio frequenza</b>
+<p>Se cambi frequenza o banda da SDRconnect il programma segue il nuovo centro (controllo ogni 2 secondi). Cambiando banda o frequenza il ricevitore si stabilizza da solo: i dati arretrati vengono scartati.</p></div>
+
+<h2 id="s4">4. Modi di decodifica</h2>
+<table>
+<tr><th>Modo</th><th>Dove</th><th>Note</th></tr>
+<tr><td>CW</td><td>HF</td><td>Più canali in contemporanea; velocità automatica.</td></tr>
+<tr><td>RTTY, AMTOR/SITOR, PACTOR</td><td>HF</td><td>Baud automatico o fisso (menu Modi). Opzione «RTTY inverti».</td></tr>
+<tr><td>PSK31, PSK63</td><td>HF</td><td>Riconoscimento automatico del modo disponibile.</td></tr>
+<tr><td>ACARS, VDL2</td><td>VHF aeronautico</td><td>Vedi capitolo 9.</td></tr>
+<tr><td>RDS</td><td>Wide FM 87.5–108 MHz</td><td>PI, nome stazione, PTY, RadioText.</td></tr>
+<tr><td>Packet AX.25 / APRS</td><td>da 30 MHz in su</td><td>1200 baud AFSK su NFM, es. 144.800 MHz.</td></tr>
+</table>
+<div class="tip box"><b class="t">Suggerimento</b>
+<p>Scegliendo una banda i modi non pertinenti si disattivano da soli (sotto 30 MHz solo i modi HF, da 30 MHz in su solo ACARS, VDL2, RDS e Packet). Il menu Modi resta modificabile a mano.</p></div>
+
+<h2 id="s5">5. Rilevamento, filtro, AFC e Autotune</h2>
+<h3>Rilevamento affidabile</h3>
+<ul>
+<li>Un picco diventa canale solo se resta presente per almeno <b>0,6 secondi</b>: fulmini e scariche non creano strisce o canali.</li>
+<li>I disturbi impulsivi a larga banda sono esclusi dal rilevamento e dalla decodifica.</li>
+<li>Le <b>portanti fisse</b> (mai manipolate per più di 3 secondi) e il <b>rumore a larga banda</b> non vengono decodificati.</li>
+</ul>
+<h3>Filtro di decodifica CW</h3>
+<p>Nella barra degli strumenti il menu <b>Filtro</b> regola la larghezza del filtro di decodifica CW: <b>50, 150, 250, 350, 500 Hz</b> (150 Hz di default).</p>
+<div class="tip box"><b class="t">Suggerimento · come scegliere</b>
+<p><b>Stretto</b> = meno rumore e meno interferenze, ma richiede un segnale stabile. <b>Largo</b> = tollera meglio la deriva di trasmettitori instabili.</p></div>
+<h3>AFC</h3>
+<p>La casella <b>AFC</b> fa seguire ai canali la deriva in frequenza dei segnali. Dalla 1.7 è molto più veloce: un salto di 90 Hz viene riagganciato in circa mezzo secondo.</p>
+<h3>Autotune</h3>
+<p>Con la casella <b>Autotune</b> attiva, il <b>doppio clic</b> sul panadapter porta il VFO sulla frequenza esatta del segnale CW o RTTY più vicino (entro 300 Hz). Se non c'è nulla di rilevato, sintonizza dove hai cliccato.</p>
+<div class="tip box"><b class="t">Suggerimento</b>
+<p>Per le stazioni con call simili sulla stessa frequenza il programma controlla il <b>master</b> (MASTER.DTA): vince il nominativo presente nel master, anche se l'altro è stato ripetuto più volte.</p></div>
+
+<h2 id="s6">6. Finestre di decodifica</h2>
+<p>Il <b>tasto destro</b> sul panadapter, sul waterfall, su uno spot o su un canale apre una finestra con il testo CW in tempo reale. Il nominativo del <b style="color:#d23b3b">chiamante</b> (dopo «DE») è in rosso, quello del <b style="color:#1f9d4d">corrispondente</b> in verde.</p>
+<div class="new box"><b class="t">Novità 1.7.3 · finestra senza segnale</b>
+<p>La finestra si apre <b>anche dove non c'è ancora un segnale decodificato</b>: il canale resta attivo finché la finestra è aperta, e se un segnale CW arriva viene decodificato lì.</p></div>
+<div class="new box"><b class="t">Novità 1.8 · aspetto personalizzabile</b>
+<p>Il pulsante <b>Aspetto</b> apre una finestra per scegliere <b>carattere</b>, <b>dimensione</b>, <b>colore del testo</b> e <b>colore dello sfondo</b>. La scelta vale per tutte le finestre e viene salvata; <i>Predefiniti</i> ripristina i valori iniziali.</p></div>
+<p>Altri pulsanti: <span class="btn">Sintonizza</span>, <span class="btn">Pulisci</span>, «In primo piano». Le finestre si spostano e si ridimensionano liberamente.</p>
+
+<h2 id="s7">7. Tabella Spot DX e personalizzazione</h2>
+<div class="new box"><b class="t">Novità 1.8</b>
+<ul>
+<li>Le etichette sono <b>allineate alle colonne</b>: «Paese» sta sopra i nomi dei paesi.</li>
+<li>La <b>bandiera</b> compare prima del nome del paese.</li>
+<li>Stato, dB, Q%, Modo e WPM/Bd sono centrati.</li>
+<li><b>Larghezza</b>: trascina il bordo di un'intestazione.</li>
+<li><b>Posizione</b>: trascina l'intestazione su un'altra colonna.</li>
+<li><b>Allineamento dell'etichetta</b>: tasto destro sull'intestazione → sinistra, centro, destra; «Ripristina le colonne» riporta tutto come in origine.</li>
+</ul></div>
+<div class="note box"><b class="t">Nota · bandiere su Windows</b>
+<p>Windows non disegna le emoji delle bandiere: al loro posto possono comparire le due lettere del paese. È normale.</p></div>
+<p>Clic sull'intestazione = ordina; doppio clic su uno spot = sintonizza; tasto destro = menu (sintonizza, finestra di decodifica, copia nominativo). La casella <b>Solo CQ/TEST/QRZ</b> mostra solo chi sta chiamando; <b>Solo nuovi</b> evidenzia nuovi DXCC e nuove bande se hai importato il tuo log ADIF.</p>
+
+<h2 id="s8">8. Full IQ, IQ Lite e Compact</h2>
+<p>In <b>Impostazioni → Generale → Flusso SDRconnect</b> scegli <code>auto</code> (consigliato), <code>full</code>, <code>lite</code> o <code>compact</code>.</p>
+<table>
+<tr><th>Flusso</th><th>Cosa arriva</th><th>Cosa cambia</th></tr>
+<tr><td><b>Full IQ</b></td><td>Tutta la banda IQ.</td><td>Funzionamento completo, inclusi ACARS, VDL2, RDS e vista larga.</td></tr>
+<tr><td><b>IQ Lite</b></td><td>Solo il canale attorno al VFO (fino a 192 kHz).</td><td>Il programma usa il VFO come centro e lo segue; il panadapter mostra solo quel canale.</td></tr>
+<tr><td><b>Compact</b></td><td>Solo audio demodulato a 48 kHz.</td><td>L'audio diventa IQ: si decodificano CW, RTTY e PSK nella banda audio (USB/CW sopra il VFO, LSB sotto). In CW si usa il tono impostato in «Tono CW audio Compact» (600 Hz).</td></tr>
+</table>
+<div class="tip box"><b class="t">Suggerimento</b>
+<p>Con <code>auto</code> il programma riconosce IQ Lite dalla banda ridotta, e passa a Compact se arriva solo audio.</p></div>
+<div class="limit box"><b class="t">Limiti · da verificare</b>
+<p>In Lite e Compact i preset con banda IQ (ACARS, VDL2, RDS) non sono utilizzabili, e in Compact non c'è skimmer a banda larga: si vede solo la banda del filtro audio di SDRconnect. Questi modi sono provati <b>solo con flussi sintetici</b>: se la tua connessione reale si comporta diversamente, copia il Log.</p></div>
+
+<h2 id="s9">9. ACARS, VDL2, RDS e Packet</h2>
+<ul>
+<li><b>ACARS</b> (131.725 MHz, canali da 25 kHz): messaggi con registrazione, etichetta e testo; [BCS?] indica un controllo non verificato.</li>
+<li><b>VDL Mode 2</b> (136.975 MHz): D8PSK 10500 simboli/s; si decodifica il canale più vicino al VFO. [FCS?] / [RS?] segnalano controlli non superati.</li>
+<li><b>RDS</b> (Wide FM): con flusso largo la decodifica segue il VFO ovunque nella banda IQ: sposta il cursore da una stazione all'altra.</li>
+<li><b>Packet</b>: AX.25/APRS a 1200 baud su NFM; compaiono sorgente&gt;destinazione e testo. Il 9600 baud non è supportato.</li>
+</ul>
+<p>I risultati compaiono nella scheda <b>ACARS/RDS/PACKET</b>.</p>
+<div class="limit box"><b class="t">Da verificare con segnali reali</b>
+<p>VDL2, la variante CRC di ACARS e Packet sono stati provati <b>solo con segnali sintetici</b>. Se ricevi segnali e non esce nulla, copia il Log per aiutare la diagnosi.</p></div>
+<div class="tip box"><b class="t">Suggerimento · antenna</b>
+<p>ACARS e VDL2 richiedono un'antenna adatta alla banda aerea; Packet a 144.800 MHz una buona ricezione VHF. Controlla prima sul panadapter che la portante si veda.</p></div>
+
+<h2 id="s10">10. Impostazioni principali</h2>
+<table>
+<tr><th>Impostazione</th><th>Significato</th></tr>
+<tr><td>Nominativo (spotter)</td><td>Il tuo call, usato dal cluster telnet.</td></tr>
+<tr><td>Soglia di rilevamento (dB)</td><td>Quanto un picco deve superare il rumore.</td></tr>
+<tr><td>Correzione livello (dB)</td><td>Trasforma i dBFS in dBm.</td></tr>
+<tr><td>Flusso SDRconnect</td><td>auto / full / lite / compact.</td></tr>
+<tr><td>Tono CW audio Compact</td><td>Tono (Hz) del CW demodulato, solo modo Compact.</td></tr>
+<tr><td>Cambiando banda sposta anche il VFO</td><td>Il pulsante banda porta anche il VFO sull'ultima frequenza.</td></tr>
+<tr><td>Qualità minima, SNR minimo, conferme</td><td>Filtrano i nominativi dubbi prima di diventare spot.</td></tr>
+<tr><td>Baud RTTY</td><td>Automatico o fisso.</td></tr>
+</table>
+
+<h2 id="s11">11. Problemi frequenti</h2>
+<div class="warn box"><b class="t">«NESSUN dato IQ ricevuto»</b><p>Avvia il dispositivo in SDRconnect (Start) e controlla che la WebSocket API sia attiva (porta 5454).</p></div>
+<div class="warn box"><b class="t">«Elaborazione in ritardo… scartati X milioni di campioni»</b><p>Il PC non regge la banda IQ scelta. Riduci la banda IQ in SDRconnect; i pulsanti delle bande radioamatoriali usano già 125 kS/s.</p></div>
+<div class="tip box"><b class="t">Segnali forti ma niente decodifica</b><p>Prova un filtro diverso nella barra (più largo se il segnale deriva), controlla che il modo sia abilitato nel menu Modi e che il segnale sia dentro il bandplan. Copia il Log se il problema resta: il colore del triangolino dice se il canale esiste (bianco) o è decodificato (verde).</p></div>
+<div class="tip box"><b class="t">«Fuori bandplan: nessuna decodifica»</b><p>Compare sotto i 30 MHz quando la frequenza è fuori dalle zone del bandplan: scegli GEN HF oppure cambia il menu Decodifica.</p></div>
+<div class="note box"><b class="t">Nota · aggiornamento</b><p>Dopo ogni nuova versione ricompila o reinstalla l'exe: una versione vecchia non ha le correzioni più recenti.</p></div>
+
+<h2 id="s12">12. Novità delle versioni</h2>
+<table>
+<tr><th>Versione</th><th>Novità</th></tr>
+<tr><td><b>1.8</b></td><td>IQ Lite e Compact; aspetto delle finestre di decodifica; tabella Spot DX personalizzabile con bandiere e intestazioni allineate; manuale illustrato.</td></tr>
+<tr><td><b>1.7.3</b></td><td>Finestra di decodifica anche senza segnale; filtro di decodifica CW regolabile.</td></tr>
+<tr><td><b>1.7.2</b></td><td>Linea VFO sottile e molto trasparente.</td></tr>
+<tr><td><b>1.7.1</b></td><td>Autotune; filtro anti-spurie; precedenza del master tra call simili; triangolini verdi; spot RBN in verde.</td></tr>
+<tr><td><b>1.7</b></td><td>AFC molto più veloce.</td></tr>
+<tr><td><b>1.6</b></td><td>Banda IQ per pulsante, elaborazione su thread separato, filtro anti-impulsi, triangolini con livello in dBm.</td></tr>
+</table>
+<div class="note box"><b class="t">Numerazione</b><p>X.Y = release maggiore, X.Y.n = piccole modifiche.</p></div>
+
+<footer>SDRConnect MM Decoder · progetto IU4JNR · github.com/IU4JNR/MMSKM</footer>
+</div></body></html>
