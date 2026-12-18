@@ -31,6 +31,7 @@ class Config:
     dec_fg: str = "#ffffff"
     dec_bg: str = "#000000"
     spot_cols: str = ""         # colonne della tabella Spot DX: ordine, larghezze e allineamento (JSON)
+    donate_url: str = "https://paypal.me/vitoMassimilano"   # pulsante "Buy me a coffee"
     autotune: bool = False      # il doppio clic si aggancia al segnale CW/RTTY piu' vicino
     afc: bool = True            # il canale segue la deriva in frequenza del segnale
     detect_db: float = 8.0      # soglia di rilevamento segnale (dB sul rumore)

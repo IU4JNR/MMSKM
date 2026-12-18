@@ -1066,6 +1066,14 @@ class App(tk.Tk):
         self.status = ttk.Label(top, text="", style="Muted.TLabel")
         self.status.pack(side="left", padx=6)
         ttk.Button(top, text="Impostazioni…", command=self._settings).pack(side="right")
+        self._pp_img = None
+        try:
+            from .paypal_icon import PAYPAL_PNG_B64
+            self._pp_img = tk.PhotoImage(data=PAYPAL_PNG_B64)
+        except Exception:
+            pass
+        ttk.Button(top, text="Buy me a coffee", image=self._pp_img, compound="left",
+                   command=self._donate).pack(side="right", padx=(0, 6))
         ttk.Button(top, text="Aiuto", command=self._help).pack(side="right", padx=6)
 
         bar = ttk.Frame(self, padding=(10, 6, 10, 2))
@@ -1459,6 +1467,13 @@ class App(tk.Tk):
         sb.config(command=t.yview)
         t.insert("1.0", (SDRC_MANUAL + "\n\n" if self.edition == "sdrconnect" else "") + MANUAL)
         t.configure(state="disabled")
+
+    def _donate(self):
+        import webbrowser
+        try:
+            webbrowser.open(self.cfg.donate_url)
+        except Exception:
+            pass
 
     def _settings(self):
         self._dlg = SettingsDialog(self)

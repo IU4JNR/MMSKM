@@ -10,7 +10,7 @@ from test_sdrconnect import FakeSdrConnect
 
 fake = FakeSdrConnect(secs=20, stations=[(-20000, 22, "CQ CQ DE I3ABC I3ABC K ", 1.0)])
 app = App("sdrconnect")
-assert "MM decoder" in app.title() and "1.8" in app.title(), app.title()
+assert "MM decoder" in app.title() and "1.8.1" in app.title(), app.title()
 assert isinstance(app.ctl, SdrConnectController) and app.cfg.telnet_port == 7301
 app.cfg.telnet_port = 0
 app.ctl.wait_s = 2.0
@@ -180,6 +180,7 @@ cols.set_anchor("call", "e")
 assert str(app.spot_tv.column("call", "anchor")) == "e" and "e" in app.cfg.spot_cols
 cols.reset()
 assert list(app.spot_tv["displaycolumns"])[0] == "utc" and str(app.spot_tv.column("call", "anchor")) == "w"
+assert app.cfg.donate_url.startswith("https://paypal.me/") and app._pp_img is not None
 print("tabella Spot DX OK")
 app._toggle(); app.update()
 app.destroy()

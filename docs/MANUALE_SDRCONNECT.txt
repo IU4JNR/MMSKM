@@ -1,6 +1,6 @@
 ATTENZIONE: serve il FULL IQ abilitato in SDRconnect (WebSocket API, porta 5454) e il dispositivo avviato (Start).
 
-SDR CONNECT MM DECODER 1.8 - NOTE SPECIFICHE
+SDR CONNECT MM DECODER 1.8.1 - NOTE SPECIFICHE
 (Il manuale illustrato, con note e suggerimenti, e' nella release: Manuale_SDRConnect_MM_Decoder.pdf / .html)
 ==================================================
 Questa edizione usa SDRconnect (SDRplay, versione 1.0.6 o successiva) al posto della radio FlexRadio.
