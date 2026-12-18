@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SDRConnect MM Decoder 1.9 - Manual</title>
+<style>
+:root{--ink:#1b2430;--mut:#5b6877;--line:#d9e0e8;--acc:#1f6feb}
+*{box-sizing:border-box}
+body{font:15px/1.55 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);margin:0;background:#f4f6f9}
+.page{max-width:900px;margin:0 auto;background:#fff;padding:0 44px 40px}
+header.cover{margin:0 -44px 28px;padding:38px 44px 30px;background:linear-gradient(135deg,#0d1b2a,#1b3a5c 60%,#1f6feb);color:#fff}
+header.cover h1{margin:0 0 6px;font-size:32px;letter-spacing:.3px}
+header.cover p{margin:0;opacity:.9;font-size:16px}
+header.cover .ver{display:inline-block;margin-top:14px;padding:3px 12px;border-radius:99px;background:rgba(255,255,255,.18);font-weight:600}
+h2{margin:34px 0 10px;padding:8px 14px;border-left:6px solid var(--acc);background:#eef4ff;font-size:21px;border-radius:0 6px 6px 0}
+h3{margin:22px 0 6px;font-size:17px;color:#0d3b8c}
+p{margin:8px 0}
+ul,ol{margin:8px 0 8px 22px;padding:0}li{margin:3px 0}
+code,kbd{font:13px Consolas,"DejaVu Sans Mono",monospace;background:#eef1f5;border:1px solid var(--line);border-radius:4px;padding:0 5px}
+kbd{background:#fff;border-bottom-width:2px}
+.toc{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:12px 20px;columns:2}
+.toc a{color:var(--acc);text-decoration:none;display:block;padding:2px 0}
+.box{margin:14px 0;padding:10px 16px 10px 16px;border-radius:8px;border:1px solid;border-left-width:7px;page-break-inside:avoid}
+.box b.t{display:block;font-size:12.5px;letter-spacing:.8px;text-transform:uppercase;margin-bottom:2px}
+.box p:last-child{margin-bottom:2px}
+.note{background:#eaf3ff;border-color:#9cc4f5;border-left-color:#1f6feb}.note b.t{color:#1257c4}
+.tip{background:#e9f8ee;border-color:#a6dcb7;border-left-color:#1f9d4d}.tip b.t{color:#16793b}
+.warn{background:#fff6e0;border-color:#f0cf85;border-left-color:#e69d00}.warn b.t{color:#a86b00}
+.limit{background:#fdecec;border-color:#f0b3b3;border-left-color:#d23b3b}.limit b.t{color:#b02525}
+.new{background:#f2ecff;border-color:#cbb8f2;border-left-color:#7a4fd6}.new b.t{color:#5b34ad}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#0d2a52;color:#fff}tr:nth-child(even) td{background:#f7f9fc}
+.btn{display:inline-block;padding:0 9px;border-radius:5px;background:#26354a;color:#fff;font-size:13px;font-weight:600}
+.btn.g{background:#1f9d4d}
+footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+@media print{body{background:#fff}.page{padding:0 8px;max-width:none}header.cover{margin:0 -8px 20px}h2{page-break-after:avoid}}
+</style>
+</head>
+<body><div class="page">
+
+<header class="cover">
+<h1>SDRConnect MM Decoder</h1>
+<p>Multimode skimmer for SDRconnect (SDRplay): CW, RTTY, PSK, AMTOR/NAVTEX, PACTOR, WSPR, ACARS, VDL2, RDS and Packet (VHF and HF)</p>
+<span class="ver">Manual · version 1.9</span>
+</header>
+
+<div class="tip box"><b class="t">Free software · voluntary donation</b>
+<p>This software <b>is and will always remain free</b>. Donating is entirely <b>voluntary</b>: it is only a way to encourage further development. The <b>Buy me a coffee</b> button at the top right opens the author's PayPal page. Thank you and 73!</p></div>
+
+<div class="box note"><b class="t">How to read this manual</b>
+<p>Five kinds of boxes guide you: <b style="color:#1257c4">blue = note</b>, <b style="color:#16793b">green = tip</b>,
+<b style="color:#a86b00">yellow = warning</b>, <b style="color:#b02525">red = limitation or feature to be verified</b>, <b style="color:#5b34ad">purple = what's new</b>.</p></div>
+
+<div class="toc">
+<a href="#s1">1. Requirements and connection</a>
+<a href="#s2">2. The main window</a>
+<a href="#s3">3. Bands, presets and buttons</a>
+<a href="#s4">4. Decoding modes</a>
+<a href="#s5">5. Detection, filter, AFC and Autotune</a>
+<a href="#s6">6. Decoder windows</a>
+<a href="#s7">7. Spot DX table and customization</a>
+<a href="#s8">8. Full IQ, IQ Lite and Compact</a>
+<a href="#s9">9. ACARS, VDL2, RDS and Packet</a>
+<a href="#s10">10. WSPR</a>
+<a href="#s11">11. HF Packet, NAVTEX and other modes</a>
+<a href="#s12">12. Main settings</a>
+<a href="#s13">13. Frequently asked problems</a>
+<a href="#s14">14. Version history</a>
+</div>
+
+<h2 id="s1">1. Requirements and connection</h2>
+<ul>
+<li>SDRplay's SDRconnect version <b>1.0.6 or later</b>, with an RSP device started (<i>Start</i> button) or the <i>headless</i> version.</li>
+<li>SDRconnect's <b>WebSocket API</b> listens on port <code>5454</code>.</li>
+<li>In the <b>SDRconnect (host:port)</b> field leave <code>127.0.0.1:5454</code> (same PC) or type the address of another PC, for example <code>192.168.1.20:5454</code>, then press <span class="btn">Connect</span>.</li>
+</ul>
+<div class="warn box"><b class="t">Warning · Full IQ</b>
+<p>For normal use <b>Full IQ</b> must be enabled in SDRconnect. For remote low-bandwidth connections see chapter 8 (IQ Lite and Compact).</p></div>
+<p>After connecting, the program enables the IQ stream and measures the sampling rate for about 3 seconds. The <b>Log</b> shows for example <code>Flusso IQ: 0.250 MHz, decimazione 1 -> 250000 Hz</code>.</p>
+<div class="tip box"><b class="t">Tip</b>
+<p>If the Log shows "NESSUN dato IQ ricevuto" (no IQ data received), check that the device is started in SDRconnect and that the WebSocket API is active.</p></div>
+<div class="note box"><b class="t">Note · settings folder</b>
+<p>Settings are saved in <code>%APPDATA%\FlexCWSkimmer\config_sdrconnect.json</code>. Spots are not sent to SDRconnect (it has no spot panadapter): they stay in the list, in the telnet cluster (port 7301) and in the ADIF/CSV export.</p></div>
+
+<h2 id="s2">2. The main window</h2>
+<div class="new box"><b class="t">New in 1.9 · online help</b>
+<p>The <b>Help</b> button opens a Windows-style help: a <b>Contents</b> tree, an analytic <b>Index</b> and <b>Search</b> on the left, topics with coloured boxes on the right, Back/Forward buttons and "Open the PDF manual". The language (Italian / English) can be switched in the help window.</p></div>
+<table>
+<tr><th>Area</th><th>What it shows</th></tr>
+<tr><td><b>Panadapter</b></td><td>Spectrum of the decoded band. Each channel is marked by a <b>hollow triangle</b> above the peak with the level in dBm. The triangle is <b style="color:#1f9d4d">green</b> when the signal was decoded well (callsign recognized or valid text), white otherwise. A <b>thin, faint line</b> marks the SDRconnect cursor (VFO) with the exact frequency.</td></tr>
+<tr><td><b>Waterfall</b></td><td>Spectrum history. Double click = tune the SDRconnect VFO (inside the band plan only).</td></tr>
+<tr><td><b>Spot DX</b></td><td>Every decoded callsign: time, age, callsign, kHz, band, country with flag, status (new DXCC / new band / already worked), dB, Q%, mode, WPM or baud.</td></tr>
+<tr><td><b>Active channels</b></td><td>All signals being decoded right now with the received text.</td></tr>
+<tr><td><b>RBN spots</b></td><td>Reverse Beacon Network spots, shown in <b style="color:#1f9d4d">green</b> on the panadapter with callsign and line.</td></tr>
+<tr><td><b>ACARS/RDS/PACKET</b></td><td>Messages from the wideband decoders and Packet.</td></tr>
+<tr><td><b>WSPR</b></td><td>WSPR decodes (chapter 10).</td></tr>
+<tr><td><b>Log</b></td><td>Service and diagnostic messages.</td></tr>
+</table>
+<div class="tip box"><b class="t">Tip · zoom</b>
+<p>Mouse wheel = zoom around the cursor; dragging with the left button moves the zoomed view. The <kbd>+</kbd> <kbd>−</kbd> <kbd>1:1</kbd> buttons zoom at the centre or return to the full view.</p></div>
+<div class="note box"><b class="t">Note · level in dBm</b>
+<p>The level shown is the panadapter dBFS plus the <b>Level correction (dB)</b> (Settings → General). With correction 0 you see dBFS; set it to obtain calibrated dBm.</p></div>
+
+<h2 id="s3">3. Bands, presets and buttons</h2>
+<p>The 160–10 m amateur bands are chosen from the <b>Band</b> drop-down list. Next to it are the buttons <span class="btn">GEN HF</span> <span class="btn">V/U/SHF</span> <span class="btn">ACARS</span> <span class="btn">VDL2</span> <span class="btn">RDS</span>: <b>only one at a time is green</b> (the selected one). A second click on GEN HF or V/U/SHF deselects it.</p>
+<table>
+<tr><th>Selection</th><th>Frequency</th><th>SDRconnect mode</th><th>IQ bandwidth</th><th>Enabled decoders</th></tr>
+<tr><td>Bands 160–10 m</td><td>last used</td><td>CW</td><td>125 kS/s</td><td>CW, RTTY, PACTOR, AMTOR, PSK31, PSK63, HF Packet</td></tr>
+<tr><td>GEN HF</td><td>–</td><td>USB</td><td>250 kS/s</td><td>as above, without band plan</td></tr>
+<tr><td>V/U/SHF</td><td>144.800 MHz</td><td>NFM</td><td>250 kS/s</td><td>Packet</td></tr>
+<tr><td>ACARS</td><td>131.725 MHz</td><td>AM</td><td>1 MS/s</td><td>ACARS only</td></tr>
+<tr><td>VDL2</td><td>136.975 MHz</td><td>AM</td><td>1 MS/s</td><td>VDL2 only</td></tr>
+<tr><td>RDS</td><td>100 MHz</td><td>WFM</td><td>10 MS/s</td><td>RDS only</td></tr>
+</table>
+<div class="note box"><b class="t">Note</b>
+<p>After a preset the mode is no longer touched: you can move the frequency freely. The <b>Modes</b> menu lets you change the active decoders by hand.</p></div>
+<div class="tip box"><b class="t">Tip · band plan</b>
+<p>The <b>Decode</b> menu chooses where to decode: <i>Band plan</i> (only the CW/digital zones of the band plan) or the whole IQ window. The limits of GEN HF and V/U/SHF can be edited in Settings → Band plan and decoding.</p></div>
+<div class="note box"><b class="t">Note · frequency change</b>
+<p>If you change frequency or band from SDRconnect the program follows the new centre (checked every 2 seconds). After a change the receiver settles by itself: stale data is discarded.</p></div>
+
+<h2 id="s4">4. Decoding modes</h2>
+<table>
+<tr><th>Mode</th><th>Where</th><th>Notes</th></tr>
+<tr><td>CW</td><td>HF</td><td>Several channels at once; automatic speed.</td></tr>
+<tr><td>RTTY, AMTOR/SITOR, PACTOR</td><td>HF</td><td>Automatic or fixed baud (Modes menu). "RTTY reverse" option.</td></tr>
+<tr><td>PSK31, PSK63</td><td>HF</td><td>Automatic mode recognition available.</td></tr>
+<tr><td>ACARS, VDL2</td><td>Aeronautical VHF</td><td>See chapter 9.</td></tr>
+<tr><td>RDS</td><td>Wide FM 87.5–108 MHz</td><td>PI, station name, PTY, RadioText.</td></tr>
+<tr><td>Packet AX.25 / APRS</td><td>30 MHz and above</td><td>1200 baud AFSK on NFM, e.g. 144.800 MHz.</td></tr>
+<tr><td>HF Packet</td><td>HF, USB on the VFO</td><td>300 baud AFSK 1600/1800 Hz, e.g. 14.103 MHz (chapter 11).</td></tr>
+<tr><td>WSPR</td><td>WSPR menu</td><td>Exact dial per band, decoded every 2 minutes (chapter 10).</td></tr>
+<tr><td>NAVTEX (SITOR-B)</td><td>Maritime menu</td><td>518, 490, 4209.5 kHz and others (chapter 11).</td></tr>
+</table>
+<div class="tip box"><b class="t">Tip</b>
+<p>From 1.9 the <b>automatic mode recognition</b> is on by default (criteria unchanged) and stays on when you choose an HF band. Choosing a band switches off the irrelevant modes by itself (below 30 MHz only the HF modes, from 30 MHz up only ACARS, VDL2, RDS and Packet). The Modes menu can still be edited by hand.</p></div>
+
+<h2 id="s5">5. Detection, filter, AFC and Autotune</h2>
+<h3>Reliable detection</h3>
+<ul>
+<li>A peak becomes a channel only if it stays present for at least <b>0.6 seconds</b>: lightning and static crashes do not create streaks or channels.</li>
+<li>Wideband impulsive noise is excluded from detection and decoding.</li>
+<li><b>Fixed carriers</b> (never keyed for more than 3 seconds) and <b>wideband noise</b> are not decoded.</li>
+</ul>
+<h3>CW decoding filter</h3>
+<p>In the toolbar the <b>Filter</b> menu sets the width of the CW decoding filter: <b>50, 150, 250, 350, 500 Hz</b> (150 Hz by default).</p>
+<div class="tip box"><b class="t">Tip · how to choose</b>
+<p><b>Narrow</b> = less noise and interference, but needs a stable signal. <b>Wide</b> = better tolerance of drifting transmitters.</p></div>
+<h3>AFC</h3>
+<p>The <b>AFC</b> checkbox makes channels follow the frequency drift of signals. Since 1.7 it is much faster: a 90 Hz jump is recaptured in about half a second.</p>
+<h3>Autotune</h3>
+<p>With <b>Autotune</b> enabled, a <b>double click</b> on the panadapter puts the VFO on the exact frequency of the nearest CW or RTTY signal (within 300 Hz). If nothing is detected it tunes where you clicked.</p>
+<div class="tip box"><b class="t">Tip</b>
+<p>For stations with similar calls on the same frequency the program checks the <b>master</b> (MASTER.DTA): the callsign present in the master wins, even if the other was repeated more times.</p></div>
+
+<h2 id="s6">6. Decoder windows</h2>
+<div class="new box"><b class="t">New in 1.8.2 · callsigns on the panadapter</b>
+<p>The decoded callsign appears above the triangle, with these colours:</p>
+<table>
+<tr><th>Situation</th><th>Colour</th></tr>
+<tr><td>In an amateur band, <b>present in the master</b>, decoded at least <b>2 times</b></td><td style="color:#1f9d4d"><b>green</b></td></tr>
+<tr><td>In an amateur band, <b>not in the master</b>, decoded at least <b>3 times</b></td><td style="color:#1f9d4d"><b>green</b></td></tr>
+<tr><td>In an amateur band, <b>not in the master</b>, decoded at least <b>2 times</b></td><td><b>white</b></td></tr>
+<tr><td><b>Outside</b> the amateur bands, decoded at least <b>3 times</b></td><td style="color:#1f9d4d"><b>green</b></td></tr>
+<tr><td>Fewer decodes than indicated</td><td>no callsign</td></tr>
+</table></div>
+<div class="note box"><b class="t">Note · ADIF log</b>
+<p>The <b>Import ADIF log…</b> button (in Settings and above the Spot DX table) loads your log: stations already worked are flagged in the Status column. ADIF and CSV export remain available.</p></div>
+<p>A <b>right click</b> on the panadapter, the waterfall, a spot or a channel opens a window with the real-time CW text. The <b style="color:#d23b3b">caller's</b> callsign (after "DE") is in red, the <b style="color:#1f9d4d">called station's</b> in green.</p>
+<div class="new box"><b class="t">New in 1.7.3 · window without a signal</b>
+<p>The window opens <b>even where no signal has been decoded yet</b>: the channel stays active while the window is open, and if a CW signal arrives it is decoded there.</p></div>
+<div class="new box"><b class="t">New in 1.8 · customizable look</b>
+<p>The <b>Look</b> button opens a dialog to choose <b>font</b>, <b>size</b>, <b>text colour</b> and <b>background colour</b>. The choice applies to all windows and is saved; <i>Defaults</i> restores the initial values.</p></div>
+<p>Other buttons: <span class="btn">Tune</span>, <span class="btn">Clear</span>, "On top". Windows can be moved and resized freely.</p>
+
+<h2 id="s7">7. Spot DX table and customization</h2>
+<div class="new box"><b class="t">New in 1.8</b>
+<ul>
+<li>Labels are <b>aligned to the columns</b>: "Country" sits above the country names.</li>
+<li>The <b>flag</b> appears before the country name.</li>
+<li>Status, dB, Q%, Mode and WPM/Bd are centred.</li>
+<li><b>Width</b>: drag the edge of a header.</li>
+<li><b>Position</b>: drag the header onto another column.</li>
+<li><b>Label alignment</b>: right click the header → left, centre, right; "Reset columns" restores everything.</li>
+</ul></div>
+<div class="note box"><b class="t">Note · flags on Windows</b>
+<p>Windows does not draw flag emoji: the two country letters may appear instead. This is normal.</p></div>
+<p>Click a header = sort; double click a spot = tune; right click = menu (tune, decoder window, copy callsign). The <b>Only CQ/TEST/QRZ</b> checkbox shows only those calling.</p>
+
+<h2 id="s8">8. Full IQ, IQ Lite and Compact</h2>
+<p>In <b>Settings → General → SDRconnect stream</b> choose <code>auto</code> (recommended), <code>full</code>, <code>lite</code> or <code>compact</code>.</p>
+<table>
+<tr><th>Stream</th><th>What arrives</th><th>What changes</th></tr>
+<tr><td><b>Full IQ</b></td><td>The whole IQ band.</td><td>Full operation, including ACARS, VDL2, RDS and the wide view.</td></tr>
+<tr><td><b>IQ Lite</b></td><td>Only the channel around the VFO (up to 192 kHz).</td><td>The program uses the VFO as centre and follows it; the panadapter shows only that channel.</td></tr>
+<tr><td><b>Compact</b></td><td>Only demodulated audio at 48 kHz.</td><td>Audio becomes IQ: CW, RTTY and PSK are decoded in the audio band (USB/CW above the VFO, LSB below). In CW the tone set in "Compact CW audio tone" (600 Hz) is used.</td></tr>
+</table>
+<div class="tip box"><b class="t">Tip</b>
+<p>With <code>auto</code> the program recognizes IQ Lite from the reduced bandwidth, and switches to Compact if only audio arrives.</p></div>
+<div class="limit box"><b class="t">Limitations · to be verified</b>
+<p>In Lite and Compact the presets with IQ bandwidth (ACARS, VDL2, RDS) cannot be used, and in Compact there is no wideband skimmer: only the band of SDRconnect's audio filter is visible. These modes have been tested <b>only with synthetic streams</b>: if your real connection behaves differently, copy the Log.</p></div>
+
+<h2 id="s9">9. ACARS, VDL2, RDS and Packet</h2>
+<ul>
+<li><b>ACARS</b> (131.725 MHz, 25 kHz channels): messages with registration, label and text; [BCS?] marks an unverified check.</li>
+<li><b>VDL Mode 2</b> (136.975 MHz): D8PSK 10500 symbols/s; the channel nearest the VFO is decoded. [FCS?] / [RS?] flag failed checks.</li>
+<li><b>RDS</b> (Wide FM): with a wide stream decoding follows the VFO anywhere in the IQ band: move the cursor from one station to another.</li>
+<li><b>Packet</b>: AX.25/APRS at 1200 baud on NFM; source&gt;destination and text appear. 9600 baud is not supported.</li>
+</ul>
+<p>Results appear in the <b>ACARS/RDS/PACKET</b> tab.</p>
+<div class="limit box"><b class="t">To be verified with real signals</b>
+<p>VDL2, the CRC variant of ACARS and Packet have been tested <b>only with synthetic signals</b>. If you receive signals and nothing comes out, copy the Log to help the diagnosis.</p></div>
+<div class="tip box"><b class="t">Tip · antenna</b>
+<p>ACARS and VDL2 need an antenna suited to the airband; Packet at 144.800 MHz needs good VHF reception. First check on the panadapter that the carrier is visible.</p></div>
+
+<h2 id="s10">10. WSPR</h2>
+<div class="new box"><b class="t">New in 1.9 · WSPR decoding</b>
+<p>The <b>WSPR</b> menu (second row of the toolbar) lists the WSPR bands with the <b>exact dial frequency</b>: 2200 m 0.1360, 630 m 0.4742, 160 m 1.8366, 80 m 3.5686, 60 m 5.2872, 40 m 7.0386, 30 m 10.1387, 20 m 14.0956, 17 m 18.1046, 15 m 21.0946, 12 m 24.9246, 10 m 28.1246, 6 m 50.2930, 4 m 70.0910, 2 m 144.4890, 70 cm 432.3000 MHz.</p></div>
+<ul>
+<li>Choosing a band moves the receiver to the dial in <b>USB</b> with 125 kS/s IQ bandwidth and enables <b>only</b> the WSPR decoder; signals sit 1400–1600 Hz above the dial.</li>
+<li>Decodes appear in the <b>WSPR</b> tab (next to ACARS/RDS/PACKET): UTC, dB, DT, frequency, callsign, locator, power and Country.</li>
+<li>Decoding happens <b>once every two minutes</b>, shortly before the end of the cycle: after choosing the band wait for the next even minute and a full cycle.</li>
+<li>To go back to the other modes choose a band from the Band menu: WSPR decoding switches off.</li>
+</ul>
+<div class="warn box"><b class="t">Warning · PC clock</b>
+<p>WSPR requires the PC clock to be synchronized (±1–2 seconds): enable Windows time synchronization. The DT value shows the measured offset.</p></div>
+<div class="limit box"><b class="t">To be verified with real signals</b>
+<p>The decoder (convolutional code, interleaving, sequential decoding) was tested with synthetic signals down to about −27 dB in 2500 Hz and produces no false positives on noise alone, but it has <b>not yet been compared with real transmissions</b>. Type 1 messages (callsign, 4-character locator, power) are decoded; messages with compound callsigns or 6-character locators are not shown. WSPR has no CRC: a plausibility check discards inconsistent results.</p></div>
+
+<h2 id="s11">11. HF Packet, NAVTEX and other modes</h2>
+<h3>HF Packet 300 baud</h3>
+<p>AX.25 in AFSK 1600/1800 Hz (200 Hz shift) in <b>USB on the VFO</b>, for example 14.103 MHz. It is in the Modes menu and is enabled with the HF bands; output appears in the ACARS/RDS/PACKET tab with type <b>PktHF</b> (source&gt;destination and text). Only a frame with a valid CRC-16 and valid addresses is decoded.</p>
+<h3>SITOR-B and NAVTEX</h3>
+<p>SITOR-B is the AMTOR FEC already decoded by the AMTOR / SITOR mode. The <b>Maritime</b> menu moves the receiver to 518, 490, 4209.5, 8416.5, 12579 or 16806.5 kHz (GEN HF, USB) with only the AMTOR/SITOR decoder. A SITOR-B signal on a NAVTEX frequency is labelled <b>NAVTEX</b>; messages begin with <b>ZCZC</b> and end with <b>NNNN</b>.</p>
+<div class="limit box"><b class="t">To be verified</b>
+<p>HF Packet and NAVTEX have been tested <b>only with synthetic signals</b> (HF Packet decodes reliably from about 18 dB signal-to-noise ratio in the 300 Hz of the tones).</p></div>
+<div class="warn box"><b class="t">Not available in this version</b>
+<table>
+<tr><th>Mode</th><th>Status</th></tr>
+<tr><td>GMDSS / DSC</td><td>Not yet implemented: it requires detailed verification of the ITU-R M.493 format with real recordings.</td></tr>
+<tr><td>Olivia, Contestia, DominoEX, Thor</td><td>Not yet implemented: each needs a dedicated decoder and must be verified with reference signals.</td></tr>
+<tr><td>VARA HF</td><td>Cannot be decoded: proprietary, undocumented mode.</td></tr>
+<tr><td>Winlink</td><td>Visible only when carried over AX.25 packet (HF/VHF Packet); the PACTOR and VARA transports cannot be decoded.</td></tr>
+<tr><td>DV, DMR, C4FM, D-STAR</td><td>Not implemented: they need AMBE vocoders and complex error correction; they do not fit a text decoder.</td></tr>
+</table></div>
+
+<h2 id="s12">12. Main settings</h2>
+<table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td>Callsign (spotter)</td><td>Your call, used by the telnet cluster.</td></tr>
+<tr><td>Detection threshold (dB)</td><td>How far a peak must exceed the noise.</td></tr>
+<tr><td>Level correction (dB)</td><td>Converts dBFS to dBm.</td></tr>
+<tr><td>SDRconnect stream</td><td>auto / full / lite / compact.</td></tr>
+<tr><td>Compact CW audio tone</td><td>Tone (Hz) of the demodulated CW, Compact mode only.</td></tr>
+<tr><td>Band change also moves the VFO</td><td>The band button also moves the VFO to the last frequency.</td></tr>
+<tr><td>Minimum quality, minimum SNR, confirmations</td><td>Filter doubtful callsigns before they become spots.</td></tr>
+<tr><td>RTTY baud</td><td>Automatic or fixed.</td></tr>
+</table>
+
+<h2 id="s13">13. Frequently asked problems</h2>
+<div class="warn box"><b class="t">"NESSUN dato IQ ricevuto"</b><p>Start the device in SDRconnect (Start) and check that the WebSocket API is active (port 5454).</p></div>
+<div class="warn box"><b class="t">"Elaborazione in ritardo… scartati X milioni di campioni"</b><p>The PC cannot cope with the chosen IQ bandwidth. Reduce the IQ bandwidth in SDRconnect; the amateur band buttons already use 125 kS/s.</p></div>
+<div class="tip box"><b class="t">Strong signals but no decoding</b><p>Try a different filter in the toolbar (wider if the signal drifts), check that the mode is enabled in the Modes menu and that the signal is inside the band plan. Copy the Log if the problem persists: the triangle colour tells whether the channel exists (white) or is decoded (green).</p></div>
+<div class="tip box"><b class="t">"Fuori bandplan: nessuna decodifica"</b><p>(Outside band plan: no decoding.) It appears below 30 MHz when the frequency is outside the band plan zones: choose GEN HF or change the Decode menu.</p></div>
+<div class="note box"><b class="t">Note · updating</b><p>After every new version rebuild or reinstall the exe: an old version lacks the latest fixes.</p></div>
+
+<h2 id="s14">14. Version history</h2>
+<table>
+<tr><th>Version</th><th>What's new</th></tr>
+<tr><td><b>1.9</b></td><td>WSPR decoding with a band menu, exact dial frequencies and a dedicated tab; 300 baud HF Packet; NAVTEX (SITOR-B) with a Maritime menu; automatic mode recognition on by default; ADIF log import restored; Windows-style online help (contents, index, search) in Italian and English; PDF manual installed with the program; manual in English.</td></tr>
+<tr><td><b>1.8.2</b></td><td>Callsigns on the panadapter coloured by number of decodes and master; official PayPal icon.</td></tr>
+<tr><td><b>1.8.1</b></td><td>"Buy me a coffee" button with the PayPal icon in the top bar.</td></tr>
+<tr><td><b>1.8</b></td><td>IQ Lite and Compact; decoder window look; customizable Spot DX table with flags and aligned headers; illustrated manual.</td></tr>
+<tr><td><b>1.7.3</b></td><td>Decoder window even without a signal; adjustable CW decoding filter.</td></tr>
+<tr><td><b>1.7.2</b></td><td>Thin, very transparent VFO line.</td></tr>
+<tr><td><b>1.7.1</b></td><td>Autotune; anti-spur filter; master precedence among similar calls; green triangles; RBN spots in green.</td></tr>
+<tr><td><b>1.7</b></td><td>Much faster AFC.</td></tr>
+<tr><td><b>1.6</b></td><td>IQ bandwidth per button, processing on a separate thread, anti-impulse filter, triangles with dBm level.</td></tr>
+</table>
+<div class="note box"><b class="t">Numbering</b><p>X.Y = major release, X.Y.n = small changes.</p></div>
+
+<div class="tip box"><b class="t">Free software · voluntary donation</b><p>This software is and will always remain free. If you find it useful, the <b>Buy me a coffee</b> button at the top right opens the author's PayPal page: donating is <b>voluntary</b> and only serves to encourage development. Thank you and 73!</p></div>
+<footer>SDRConnect MM Decoder · IU4JNR project · github.com/IU4JNR/MMSKM</footer>
+</div></body></html>

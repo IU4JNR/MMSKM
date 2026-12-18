@@ -6,8 +6,7 @@ import sys
 from html.parser import HTMLParser
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-SRC = os.path.join(ROOT, "docs", "Manuale_SDRConnect_MM_Decoder.html")
-DST = os.path.join(ROOT, "flexcw", "helpdata.py")
+JOBS = (("Manuale_SDRConnect_MM_Decoder.html", "helpdata.py"), ("Manual_SDRConnect_MM_Decoder_EN.html", "helpdata_en.py"))
 
 
 class P(HTMLParser):
@@ -95,7 +94,8 @@ class P(HTMLParser):
             pass
 
 
-def main():
+def build(src, dst):
+    SRC, DST = os.path.join(ROOT, "docs", src), os.path.join(ROOT, "flexcw", dst)
     p = P()
     p.feed(open(SRC, encoding="utf-8").read())
     # il primo argomento: introduzione (riquadro iniziale); il sommario HTML viene scartato
@@ -104,7 +104,12 @@ def main():
            "HELP_TOPICS = " + repr(topics) + "\n",
            "HELP_INTRO = " + repr(getattr(p, "intro", [])) + "\n"]
     open(DST, "w", encoding="utf-8").write("\n".join(out))
-    print(len(topics), "argomenti")
+    print(dst, len(topics), "argomenti")
+
+
+def main():
+    for s, d in JOBS:
+        build(s, d)
 
 
 if __name__ == "__main__":

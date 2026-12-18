@@ -10,7 +10,7 @@ from test_sdrconnect import FakeSdrConnect
 
 fake = FakeSdrConnect(secs=20, stations=[(-20000, 22, "CQ CQ DE I3ABC I3ABC K ", 1.0)])
 app = App("sdrconnect")
-assert "MM decoder" in app.title() and "1.8.2" in app.title(), app.title()
+assert "MM decoder" in app.title() and "1.9" in app.title(), app.title()
 assert isinstance(app.ctl, SdrConnectController) and app.cfg.telnet_port == 7301
 app.cfg.telnet_port = 0
 app.ctl.wait_s = 2.0
@@ -204,7 +204,16 @@ assert "IQ Lite" in body and "SUGGERIMENTO" in body
 hw.q_var.set("autotune"); hw._search()
 assert hw.q_hits, "ricerca senza risultati"
 assert hw._index and hw.ix_list.size() > 10
-hw._nav(-1); hw.destroy()
+hw._nav(-1)
+hw._switch_lang(); app.update()
+hw = app._help_win
+assert hw.lang == "en" and app.cfg.help_lang == "en"
+hw.show("s10"); app.update()
+assert "WSPR" in hw.txt.get("1.0", "end") and "TO BE VERIFIED" in hw.txt.get("1.0", "end")
+hw.q_var.set("donation"); hw._search(); assert hw.q_hits
+hw._switch_lang(); app.update()
+assert app._help_win.lang == "it"
+app._help_win.destroy()
 print("help OK")
 # WSPR: menu bande, modo esclusivo, tab e voce decodificata
 from flexcw import wspr as _w

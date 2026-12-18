@@ -1,6 +1,6 @@
 ATTENZIONE: serve il FULL IQ abilitato in SDRconnect (WebSocket API, porta 5454) e il dispositivo avviato (Start).
 
-SDR CONNECT MM DECODER 1.8.2 - NOTE SPECIFICHE
+SDR CONNECT MM DECODER 1.9 - NOTE SPECIFICHE
 (Il manuale illustrato, con note e suggerimenti, e' nella release: Manuale_SDRConnect_MM_Decoder.pdf / .html)
 ==================================================
 Questa edizione usa SDRconnect (SDRplay, versione 1.0.6 o successiva) al posto della radio FlexRadio.
@@ -108,3 +108,21 @@ NOMINATIVI SUL PANADAPTER
 - Verde: in banda ham, nel master e decodificato almeno 2 volte; oppure non nel master ma almeno 3 volte.
 - Bianco: in banda ham, non nel master, almeno 2 volte.
 - Fuori dalle bande ham: verde dopo 3 decodifiche. Il log ADIF non si importa piu' (resta l'esportazione).
+
+NOVITA' 1.9
+- Guida in linea in stile Windows (pulsante Aiuto): sommario, indice, ricerca; manuale PDF installato con il programma.
+- Riconoscimento automatico del modo attivo di default (resta attivo scegliendo una banda HF).
+- Importa log ADIF ripristinato (Impostazioni e barra della tabella Spot DX).
+- WSPR: menu WSPR (seconda riga della barra) con i dial esatti per banda; USB, 125 kS/s, solo decoder WSPR;
+  scheda WSPR con UTC, dB, DT, frequenza, nominativo, locatore, potenza, Paese. Decodifica ogni 2 minuti,
+  serve l'orologio del PC sincronizzato. Provato solo con segnali sintetici.
+- Packet HF 300 baud (AFSK 1600/1800 Hz, USB sul VFO, es. 14.103 MHz), nella scheda ACARS/RDS/PACKET (tipo PktHF).
+- NAVTEX: menu Marittimo (518, 490, 4209.5, 8416.5, 12579, 16806.5 kHz); SITOR-B sulle frequenze NAVTEX
+  e' etichettato NAVTEX (messaggi ZCZC ... NNNN).
+- NON disponibili: GMDSS/DSC, Olivia, Contestia, DominoEX, Thor (da implementare e verificare); VARA HF
+  (proprietario); Winlink (solo se su packet AX.25); DV/DMR/C4FM/D-STAR (vocoder AMBE).
+
+SOFTWARE GRATUITO
+Questo software e' e restera' gratuito. La donazione (pulsante "Buy me a coffee") e' del tutto volontaria
+e serve solo a incentivare lo sviluppo. / This software is and will always remain free; donating is voluntary.
+Manuale e guida in linea disponibili anche in inglese (English manual and help available).

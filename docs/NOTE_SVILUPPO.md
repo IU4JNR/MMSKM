@@ -41,12 +41,13 @@ AMTOR/SITOR, PACTOR-I, e da 30 MHz in su ACARS, VDL Mode 2, RDS (Wide FM) e Pack
 
 ## Cosa e' verificato e cosa no
 - Test sintetici (tutti passano): `tests/test_dsp.py`, `test_digital.py`, `test_sdrconnect.py`, `test_rbn.py`, `test_bands_wide.py`, `test_wide.py`, `test_afc.py`,
-  `test_vfo_wide.py`, `test_vdl2.py`, `test_packet.py`; GUI: `tests/gui_smoke_sdrconnect.py`, `tests/gui_rbn.py` (con `xvfb-run` e Tk).
+  `test_vfo_wide.py`, `test_vdl2.py`, `test_packet.py`, `test_wspr.py`, `test_hfpacket.py`, `test_navtex.py`; GUI: `tests/gui_smoke_sdrconnect.py`, `tests/gui_rbn.py` (con `xvfb-run` e Tk).
   Eseguire i test da `/tmp` senza PYTHONPATH (come in CI): ogni test inserisce la radice del repo in `sys.path`.
 - **Provato su segnali reali dall'utente:** collegamento, CW/spot, RDS (tre stazioni decodificate spostando il VFO con flusso IQ da 5 e 10 MS/s), vista larga.
 - **Solo sintetici, non verificati su segnali reali:** VDL2 (parametri ricostruiti dal sorgente di dumpvdl2: preambolo, scrambler 0x6959, layout dell'interleaver,
   RS GF 0x187 fcr 120, parita' accorciata), ACARS (variante CRC), Packet 1200 baud. L'utente non ha ancora riferito esiti per VDL2, ACARS e Packet.
-- Non implementato: RDS di piu' stazioni insieme, Packet 9600, decodifica dei contenuti ACARS-su-AVLC/CPDLC, invio degli spot sul panadapter di SDRconnect (l'API non lo prevede).
+- **Solo sintetici (1.9):** WSPR (verificato solo il vettore di sincronismo; messaggio/convoluzione/interleave dalla specifica nota a memoria, non confrontati con trasmissioni reali), Packet HF 300 baud, NAVTEX. Guida interna generata da `tools/make_help.py` dall'HTML del manuale (rieseguirlo dopo ogni modifica del manuale).
+- Non implementato: GMDSS/DSC, Olivia, Contestia, DominoEX, Thor, VARA HF, DV/DMR/C4FM/D-STAR; RDS di piu' stazioni insieme, Packet 9600, decodifica dei contenuti ACARS-su-AVLC/CPDLC, invio degli spot sul panadapter di SDRconnect (l'API non lo prevede).
 
 ## Convenzioni di lavoro
 - Commit con `git -c user.name="IU4JNR" -c user.email="iu4jnr@users.noreply.github.com" commit ...` e `git -c push.negotiate=true push origin main`.

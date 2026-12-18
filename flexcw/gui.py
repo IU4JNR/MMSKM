@@ -1522,17 +1522,21 @@ class App(tk.Tk):
         self.log.see("end")
         self.log.configure(state="disabled")
 
-    def _help(self, start=None):
+    def _help(self, start=None, lang=None):
         if self.edition == "sdrconnect":
             from .helpwin import HelpWindow
             old = getattr(self, "_help_win", None)
-            if old is not None and old.winfo_exists():
+            if old is not None and old.winfo_exists() and lang is None:
                 old.lift()
                 if start:
                     old.show(start)
                 return
-            self._help_win = HelpWindow(self, "Guida - " + self.brand[0],
-                                        dict(bg=BG, panel=PANEL, fg=FG, acc=ACCENT), start)
+            if lang:
+                self.cfg.help_lang = lang
+                self.cfg.save()
+            lang = getattr(self.cfg, "help_lang", "it")
+            self._help_win = HelpWindow(self, ("Help - " if lang == "en" else "Guida - ") + self.brand[0],
+                                        dict(bg=BG, panel=PANEL, fg=FG, acc=ACCENT), start, lang)
             return
         from .manual import MANUAL, SDRC_MANUAL
         w = tk.Toplevel(self)

@@ -202,6 +202,7 @@ def test_config_and_ranges_and_adif():
     c.mode_cw = False
     assert active_plan(c) is c.bandplan_dig
     c.mode_rtty = False
+    c.mode_hfpacket = c.mode_wspr = False
     c.sanitize()
     assert c.mode_cw                                           # almeno un modo resta attivo
     c.bandplan_dig = {"20m": [14100, 14090]}

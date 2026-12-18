@@ -61,6 +61,7 @@ class Config:
     mode_acars: bool = True                 # ACARS (VHF aeronautico, AM + MSK 2400)
     mode_packet: bool = True                # Packet AX.25 / APRS 1200 baud (da 30 MHz in su)
     mode_hfpacket: bool = True              # Packet HF 300 baud (AFSK 1600/1800 Hz in USB sul VFO)
+    help_lang: str = "it"                    # lingua della guida in linea: it / en
     mode_wspr: bool = False                 # WSPR (solo se scelto con il menu WSPR)
     wspr_dial: float = 0.0                  # frequenza di dial WSPR (Hz) scelta nel menu
     mode_vdl2: bool = True                  # VDL Mode 2 (D8PSK 31.5 kbit/s, 136.975 MHz)

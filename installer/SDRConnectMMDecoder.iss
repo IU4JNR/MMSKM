@@ -1,8 +1,8 @@
-; Inno Setup 6 - installer per SDR Connect MM decoder (1.8.2)
+; Inno Setup 6 - installer per SDR Connect MM decoder (1.9)
 ; Compilare DOPO PyInstaller: richiede dist\SDRConnectMMDecoder\
 
 #define MyAppName "SDR Connect MM decoder"
-#define MyAppVersion "1.8.2"
+#define MyAppVersion "1.9"
 #define MyAppExe "SDRConnectMMDecoder.exe"
 
 [Setup]
@@ -38,10 +38,13 @@ Source: "..\docs\MANUALE_SDRCONNECT.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\MANUALE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\Manuale_SDRConnect_MM_Decoder.pdf"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\docs\Manuale_SDRConnect_MM_Decoder.html"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\Manual_SDRConnect_MM_Decoder_EN.pdf"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\docs\Manual_SDRConnect_MM_Decoder_EN.html"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; IconFilename: "{app}\icon_sdrc.ico"
 Name: "{autoprograms}\{#MyAppName} - Manuale (PDF)"; Filename: "{app}\Manuale_SDRConnect_MM_Decoder.pdf"
+Name: "{autoprograms}\{#MyAppName} - Manual (PDF, English)"; Filename: "{app}\Manual_SDRConnect_MM_Decoder_EN.pdf"
 Name: "{autoprograms}\{#MyAppName} - Manuale (testo)"; Filename: "{app}\MANUALE_SDRCONNECT.txt"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; IconFilename: "{app}\icon_sdrc.ico"; Tasks: desktopicon
 

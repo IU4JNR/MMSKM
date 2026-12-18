@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>SDRConnect MM Decoder 1.8.2 - Manuale</title>
+<title>SDRConnect MM Decoder 1.9 - Manuale</title>
 <style>
 :root{--ink:#1b2430;--mut:#5b6877;--line:#d9e0e8;--acc:#1f6feb}
 *{box-sizing:border-box}
@@ -41,9 +41,12 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 
 <header class="cover">
 <h1>SDRConnect MM Decoder</h1>
-<p>Skimmer multimodo per SDRconnect (SDRplay): CW, RTTY, PSK, AMTOR, PACTOR, ACARS, VDL2, RDS e Packet</p>
-<span class="ver">Manuale · versione 1.8.2</span>
+<p>Skimmer multimodo per SDRconnect (SDRplay): CW, RTTY, PSK, AMTOR/NAVTEX, PACTOR, WSPR, ACARS, VDL2, RDS e Packet (VHF e HF)</p>
+<span class="ver">Manuale · versione 1.9</span>
 </header>
+
+<div class="tip box"><b class="t">Software gratuito · donazione volontaria</b>
+<p>Questo software <b>è e resterà gratuito</b>. La donazione è del tutto <b>volontaria</b>: serve solo a incentivare lo sviluppo. Il pulsante <b>Buy me a coffee</b> in alto a destra apre la pagina PayPal dell'autore. Grazie e 73!</p></div>
 
 <div class="box note"><b class="t">Come leggere questo manuale</b>
 <p>Quattro tipi di riquadro ti guidano: <b style="color:#1257c4">blu = nota</b>, <b style="color:#16793b">verde = suggerimento</b>,
@@ -59,9 +62,11 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <a href="#s7">7. Tabella Spot DX e personalizzazione</a>
 <a href="#s8">8. Full IQ, IQ Lite e Compact</a>
 <a href="#s9">9. ACARS, VDL2, RDS e Packet</a>
-<a href="#s10">10. Impostazioni principali</a>
-<a href="#s11">11. Problemi frequenti</a>
-<a href="#s12">12. Novità delle versioni</a>
+<a href="#s10">10. WSPR</a>
+<a href="#s11">11. Packet HF, NAVTEX e altri modi</a>
+<a href="#s12">12. Impostazioni principali</a>
+<a href="#s13">13. Problemi frequenti</a>
+<a href="#s14">14. Novità delle versioni</a>
 </div>
 
 <h2 id="s1">1. Requisiti e collegamento</h2>
@@ -79,6 +84,8 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <p>Le impostazioni sono salvate in <code>%APPDATA%\FlexCWSkimmer\config_sdrconnect.json</code>. Gli spot non vengono inviati a SDRconnect (non ha un panadapter a spot): restano nell'elenco, nel cluster telnet (porta 7301) e nell'esportazione ADIF/CSV.</p></div>
 
 <h2 id="s2">2. La finestra principale</h2>
+<div class="new box"><b class="t">Novità 1.9 · guida in linea</b>
+<p>Il pulsante <b>Aiuto</b> apre la guida in stile Windows (italiano / inglese, cambio lingua nella finestra): <b>Sommario</b> ad albero, <b>Indice</b> analitico e <b>Cerca</b> a sinistra, argomenti con riquadri colorati a destra, pulsanti Indietro/Avanti e «Apri il manuale PDF».</p></div>
 <table>
 <tr><th>Zona</th><th>Cosa mostra</th></tr>
 <tr><td><b>Panadapter</b></td><td>Spettro della banda decodificata. Ogni canale è indicato da un <b>triangolino vuoto</b> sopra il picco con il livello in dBm. Il triangolino è <b style="color:#1f9d4d">verde</b> quando il segnale è stato decodificato bene (nominativo riconosciuto o testo valido), bianco altrimenti. Una <b>linea sottile e tenue</b> segna il cursore (VFO) di SDRconnect con la frequenza esatta.</td></tr>
@@ -121,9 +128,12 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <tr><td>ACARS, VDL2</td><td>VHF aeronautico</td><td>Vedi capitolo 9.</td></tr>
 <tr><td>RDS</td><td>Wide FM 87.5–108 MHz</td><td>PI, nome stazione, PTY, RadioText.</td></tr>
 <tr><td>Packet AX.25 / APRS</td><td>da 30 MHz in su</td><td>1200 baud AFSK su NFM, es. 144.800 MHz.</td></tr>
+<tr><td>Packet HF</td><td>HF, USB sul VFO</td><td>300 baud AFSK 1600/1800 Hz, es. 14.103 MHz (capitolo 11).</td></tr>
+<tr><td>WSPR</td><td>menu WSPR</td><td>Dial esatto per banda, decodifica ogni 2 minuti (capitolo 10).</td></tr>
+<tr><td>NAVTEX (SITOR-B)</td><td>menu Marittimo</td><td>518, 490, 4209.5 kHz e altre (capitolo 11).</td></tr>
 </table>
 <div class="tip box"><b class="t">Suggerimento</b>
-<p>Scegliendo una banda i modi non pertinenti si disattivano da soli (sotto 30 MHz solo i modi HF, da 30 MHz in su solo ACARS, VDL2, RDS e Packet). Il menu Modi resta modificabile a mano.</p></div>
+<p>Dalla 1.9 il <b>riconoscimento automatico del modo</b> è attivo di default (criteri invariati) e resta attivo scegliendo una banda HF. Scegliendo una banda i modi non pertinenti si disattivano da soli (sotto 30 MHz solo i modi HF, da 30 MHz in su solo ACARS, VDL2, RDS e Packet). Il menu Modi resta modificabile a mano.</p></div>
 
 <h2 id="s5">5. Rilevamento, filtro, AFC e Autotune</h2>
 <h3>Rilevamento affidabile</h3>
@@ -155,7 +165,7 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <tr><td>Meno decodifiche di quelle indicate</td><td>nessun nominativo</td></tr>
 </table></div>
 <div class="note box"><b class="t">Nota · log ADIF</b>
-<p>L'importazione del log ADIF è stata rimossa: restano l'esportazione in ADIF e CSV e lo stato delle stazioni nuove/già lavorate non è più calcolato dal log.</p></div>
+<p>Il pulsante <b>Importa log ADIF…</b> (nelle Impostazioni e sopra la tabella Spot DX) carica il tuo log: le stazioni già lavorate sono segnalate nella colonna Stato. L'esportazione in ADIF e CSV resta disponibile.</p></div>
 <p>Il <b>tasto destro</b> sul panadapter, sul waterfall, su uno spot o su un canale apre una finestra con il testo CW in tempo reale. Il nominativo del <b style="color:#d23b3b">chiamante</b> (dopo «DE») è in rosso, quello del <b style="color:#1f9d4d">corrispondente</b> in verde.</p>
 <div class="new box"><b class="t">Novità 1.7.3 · finestra senza segnale</b>
 <p>La finestra si apre <b>anche dove non c'è ancora un segnale decodificato</b>: il canale resta attivo finché la finestra è aperta, e se un segnale CW arriva viene decodificato lì.</p></div>
@@ -203,7 +213,38 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <div class="tip box"><b class="t">Suggerimento · antenna</b>
 <p>ACARS e VDL2 richiedono un'antenna adatta alla banda aerea; Packet a 144.800 MHz una buona ricezione VHF. Controlla prima sul panadapter che la portante si veda.</p></div>
 
-<h2 id="s10">10. Impostazioni principali</h2>
+<h2 id="s10">10. WSPR</h2>
+<div class="new box"><b class="t">Novità 1.9 · decodifica WSPR</b>
+<p>Il menu <b>WSPR</b> (seconda riga della barra) elenca le bande WSPR con la <b>frequenza di dial esatta</b>: 2200 m 0.1360, 630 m 0.4742, 160 m 1.8366, 80 m 3.5686, 60 m 5.2872, 40 m 7.0386, 30 m 10.1387, 20 m 14.0956, 17 m 18.1046, 15 m 21.0946, 12 m 24.9246, 10 m 28.1246, 6 m 50.2930, 4 m 70.0910, 2 m 144.4890, 70 cm 432.3000 MHz.</p></div>
+<ul>
+<li>Scegliendo una banda il ricevitore va sul dial in <b>USB</b> con banda IQ 125 kS/s e si attiva <b>solo</b> la decodifica WSPR; i segnali stanno 1400–1600 Hz sopra il dial.</li>
+<li>Le decodifiche compaiono nella scheda <b>WSPR</b> (accanto ad ACARS/RDS/PACKET): UTC, dB, DT, frequenza, nominativo, locatore, potenza e Paese.</li>
+<li>La decodifica avviene <b>una volta ogni due minuti</b>, poco prima della fine del ciclo: dopo aver scelto la banda attendi il minuto pari successivo e un ciclo completo.</li>
+<li>Per tornare agli altri modi scegli una banda dal menu Banda: la decodifica WSPR si spegne.</li>
+</ul>
+<div class="warn box"><b class="t">Attenzione · orologio del PC</b>
+<p>WSPR richiede che l'orologio del PC sia sincronizzato (±1–2 secondi): attiva la sincronizzazione oraria di Windows. Il valore DT mostra lo scarto misurato.</p></div>
+<div class="limit box"><b class="t">Da verificare con segnali reali</b>
+<p>Il decoder (codice convoluzionale, interleaving, decodifica a sequenza) è stato provato con segnali sintetici fino a circa −27 dB in 2500 Hz e non produce falsi positivi sul solo rumore, ma <b>non è ancora stato confrontato con trasmissioni reali</b>. Sono decodificati i messaggi di tipo 1 (nominativo, locatore a 4 caratteri, potenza); i messaggi con nominativi composti o locatore a 6 caratteri non vengono mostrati. WSPR non ha un CRC: un controllo di plausibilità scarta i risultati incoerenti.</p></div>
+
+<h2 id="s11">11. Packet HF, NAVTEX e altri modi</h2>
+<h3>Packet HF 300 baud</h3>
+<p>AX.25 in AFSK 1600/1800 Hz (shift 200 Hz) in <b>USB sul VFO</b>, per esempio 14.103 MHz. È nel menu Modi e si attiva con le bande HF; l'uscita compare nella scheda ACARS/RDS/PACKET con il tipo <b>PktHF</b> (sorgente&gt;destinazione e testo). Si decodifica solo una trama con CRC-16 e indirizzi validi.</p>
+<h3>SITOR-B e NAVTEX</h3>
+<p>SITOR-B è l'AMTOR FEC già decodificato dal modo AMTOR / SITOR. Il menu <b>Marittimo</b> porta il ricevitore su 518, 490, 4209.5, 8416.5, 12579 o 16806.5 kHz (GEN HF, USB) con il solo decoder AMTOR/SITOR. Un segnale SITOR-B su una frequenza NAVTEX è etichettato <b>NAVTEX</b>; i messaggi iniziano con <b>ZCZC</b> e terminano con <b>NNNN</b>.</p>
+<div class="limit box"><b class="t">Da verificare</b>
+<p>Packet HF e NAVTEX sono provati <b>solo con segnali sintetici</b> (Packet HF decodifica in modo affidabile da circa 18 dB di rapporto segnale/rumore nei 300 Hz dei toni).</p></div>
+<div class="warn box"><b class="t">Non disponibili in questa versione</b>
+<table>
+<tr><th>Modo</th><th>Stato</th></tr>
+<tr><td>GMDSS / DSC</td><td>Non ancora implementato: richiede la verifica dettagliata del formato ITU-R M.493 con registrazioni reali.</td></tr>
+<tr><td>Olivia, Contestia, DominoEX, Thor</td><td>Non ancora implementati: ognuno richiede un decoder dedicato e va verificato con segnali di riferimento.</td></tr>
+<tr><td>VARA HF</td><td>Non decodificabile: modo proprietario non documentato.</td></tr>
+<tr><td>Winlink</td><td>Si vede solo se trasportato su packet AX.25 (Packet HF/VHF); i trasporti PACTOR e VARA non sono decodificabili.</td></tr>
+<tr><td>DV, DMR, C4FM, D-STAR</td><td>Non implementati: richiedono vocoder AMBE e correzione d'errore complessa; non rientrano nel decoder di testo.</td></tr>
+</table></div>
+
+<h2 id="s12">12. Impostazioni principali</h2>
 <table>
 <tr><th>Impostazione</th><th>Significato</th></tr>
 <tr><td>Nominativo (spotter)</td><td>Il tuo call, usato dal cluster telnet.</td></tr>
@@ -216,17 +257,18 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 <tr><td>Baud RTTY</td><td>Automatico o fisso.</td></tr>
 </table>
 
-<h2 id="s11">11. Problemi frequenti</h2>
+<h2 id="s13">13. Problemi frequenti</h2>
 <div class="warn box"><b class="t">«NESSUN dato IQ ricevuto»</b><p>Avvia il dispositivo in SDRconnect (Start) e controlla che la WebSocket API sia attiva (porta 5454).</p></div>
 <div class="warn box"><b class="t">«Elaborazione in ritardo… scartati X milioni di campioni»</b><p>Il PC non regge la banda IQ scelta. Riduci la banda IQ in SDRconnect; i pulsanti delle bande radioamatoriali usano già 125 kS/s.</p></div>
 <div class="tip box"><b class="t">Segnali forti ma niente decodifica</b><p>Prova un filtro diverso nella barra (più largo se il segnale deriva), controlla che il modo sia abilitato nel menu Modi e che il segnale sia dentro il bandplan. Copia il Log se il problema resta: il colore del triangolino dice se il canale esiste (bianco) o è decodificato (verde).</p></div>
 <div class="tip box"><b class="t">«Fuori bandplan: nessuna decodifica»</b><p>Compare sotto i 30 MHz quando la frequenza è fuori dalle zone del bandplan: scegli GEN HF oppure cambia il menu Decodifica.</p></div>
 <div class="note box"><b class="t">Nota · aggiornamento</b><p>Dopo ogni nuova versione ricompila o reinstalla l'exe: una versione vecchia non ha le correzioni più recenti.</p></div>
 
-<h2 id="s12">12. Novità delle versioni</h2>
+<h2 id="s14">14. Novità delle versioni</h2>
 <table>
 <tr><th>Versione</th><th>Novità</th></tr>
-<tr><td><b>1.8.2</b></td><td>Nominativi sul panadapter con colori in base alle decodifiche e al master; icona PayPal ufficiale; rimossa l'importazione del log ADIF.</td></tr>
+<tr><td><b>1.9</b></td><td>Decodifica WSPR con menu delle bande e dial esatti e scheda dedicata; Packet HF 300 baud; NAVTEX (SITOR-B) con menu Marittimo; riconoscimento automatico del modo attivo di default; importazione del log ADIF ripristinata; guida in linea in stile Windows (sommario, indice, ricerca) e manuale PDF installato con il programma.</td></tr>
+<tr><td><b>1.8.2</b></td><td>Nominativi sul panadapter con colori in base alle decodifiche e al master; icona PayPal ufficiale.</td></tr>
 <tr><td><b>1.8.1</b></td><td>Pulsante «Buy me a coffee» con l'icona PayPal nella barra superiore.</td></tr>
 <tr><td><b>1.8</b></td><td>IQ Lite e Compact; aspetto delle finestre di decodifica; tabella Spot DX personalizzabile con bandiere e intestazioni allineate; manuale illustrato.</td></tr>
 <tr><td><b>1.7.3</b></td><td>Finestra di decodifica anche senza segnale; filtro di decodifica CW regolabile.</td></tr>
@@ -237,6 +279,6 @@ footer{margin-top:34px;padding-top:12px;border-top:1px solid var(--line);color:v
 </table>
 <div class="note box"><b class="t">Numerazione</b><p>X.Y = release maggiore, X.Y.n = piccole modifiche.</p></div>
 
-<div class="tip box"><b class="t">Ti è utile il programma?</b><p>In alto a destra il pulsante <b>Buy me a coffee</b> apre la pagina PayPal dell'autore: un caffè è un modo per ringraziare e sostenere lo sviluppo. Grazie e 73!</p></div>
+<div class="tip box"><b class="t">Software gratuito · donazione volontaria</b><p>Questo software è e resterà <b>gratuito</b>. Se lo trovi utile, in alto a destra il pulsante <b>Buy me a coffee</b> apre la pagina PayPal dell'autore: la donazione è <b>volontaria</b> e serve solo a incentivare lo sviluppo. Grazie e 73!</p></div>
 <footer>SDRConnect MM Decoder · progetto IU4JNR · github.com/IU4JNR/MMSKM</footer>
 </div></body></html>
